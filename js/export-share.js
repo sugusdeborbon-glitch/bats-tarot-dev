@@ -197,20 +197,27 @@ function descargarHTML(titulo,cartas,descripcion,situacion,accion,tipo,anotacion
   downloadBlob(html,"bats-"+slug+"-"+fn+".html","text/html");
 }
 
-function descargarAI(titulo,cartas){
+function descargarAI(titulo,cartas,hr){
   var f=new Date(),fs=f.toLocaleDateString("es-ES",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
   var fn=f.getFullYear()+"-"+z(f.getMonth()+1)+"-"+z(f.getDate())+"_"+z(f.getHours())+z(f.getMinutes());
   var slug=slugify(titulo);
   var panelId=window._lastPanel;
-  var desc=document.getElementById('desc-'+panelId)?.value||'';
-  var sit=document.getElementById('situacion-'+panelId)?.value||'';
-  var acc=document.getElementById('accion-'+panelId)?.value||'';
-  var esOp=panelId==="oportunidad";
-  var tipo=esOp?'':(document.getElementById('tipo-'+panelId)?.value||'');
-  var tipoOportunidad=esOp?(document.getElementById('tipo-oportunidad')?.value||''):'';
-  var pregunta=esOp?(document.getElementById('pregunta-oportunidad')?.value||''):'';
-  var anot=document.getElementById('anotaciones-'+panelId)?.value||'';
-  var obs=document.getElementById('observado-'+panelId)?.value||'';
+  var desc,sit,acc,tipo,tipoOportunidad,pregunta,anot,obs;
+  if(hr){
+    desc=hr.descripcion||'';sit=hr.situacion||'';acc=hr.accion||'';
+    tipo=hr.tipo_rel||'';tipoOportunidad=hr.tipo_oportunidad||'';pregunta=hr.pregunta||'';
+    anot=hr.anotaciones||'';obs=hr.observado||'';
+  }else{
+    var esOp=panelId==="oportunidad";
+    desc=document.getElementById('desc-'+panelId)?.value||'';
+    sit=document.getElementById('situacion-'+panelId)?.value||'';
+    acc=document.getElementById('accion-'+panelId)?.value||'';
+    tipo=esOp?'':(document.getElementById('tipo-'+panelId)?.value||'');
+    tipoOportunidad=esOp?(document.getElementById('tipo-oportunidad')?.value||''):'';
+    pregunta=esOp?(document.getElementById('pregunta-oportunidad')?.value||''):'';
+    anot=document.getElementById('anotaciones-'+panelId)?.value||'';
+    obs=document.getElementById('observado-'+panelId)?.value||'';
+  }
   var md=PROMPT_AI+"\n\n";
   md+="Tirada: "+titulo+"\nFecha: "+fs+"\n";
   if(desc) md+="Descripción: "+desc+"\n";
@@ -340,7 +347,7 @@ function descargarHistAI(i){
   var h=JSON.parse(lsGet("bats-hist")||"[]");
   var hr=h[i];if(!hr)return;
   var cartas=reconstruirCartasHist(hr);
-  descargarAI(hr.titulo||hr.tipo,cartas);
+  descargarAI(hr.titulo||hr.tipo,cartas,hr);
 }
 
 function descargarAV(fmt){
