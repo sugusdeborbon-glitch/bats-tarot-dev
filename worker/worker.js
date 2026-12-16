@@ -1,10 +1,16 @@
-const MAX_PROVIDERS = 5;
-const DEFAULT_PROVIDERS = [
-  { id: "groq", name: "Groq", url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile", secretRef: "GROQ_API_KEY" },
-  { id: "google", name: "Google", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: "gemini-3.6-flash", secretRef: "GOOGLE_API_KEY", extra: { thinking_level: "low" } },
-  { id: "openrouter", name: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", model: "openrouter/free", secretRef: "OPENROUTER_API_KEY" },
-  { id: "mistral", name: "Mistral", url: "https://api.mistral.ai/v1/chat/completions", model: "ministral-14b-latest", secretRef: "MISTRAL_API_KEY" }
-];
+import {
+  DEFAULT_ORDER,
+  CONFIG_VERSION,
+  MAX_PROVIDERS,
+  redactConfig,
+  probeAll,
+  availableProviders as pmAvailableProviders,
+  buildProviders as pmBuildProviders,
+  sanitizeConfig as pmSanitizeConfig,
+  readConfig as pmReadConfig,
+  mergeConfig as pmMergeConfig
+} from "./provider-manager.js";
+
 const ALLOWED_ORIGINS = [
   "https://sugusdeborbon-glitch.github.io",
   "null"
@@ -12,51 +18,27 @@ const ALLOWED_ORIGINS = [
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const MAX_TOKENS = 8192;
-// Criterio del camino REAL de generación: una lectura completa debe traer texto
-// suficiente. Este umbral NO se aplica al sondeo de conectividad.
-const MIN_CONTENT_CHARS = 80;
-// Sondeo de /api/provider-test: comprueba credencial + URL + modelo, no longitud.
-// Presupuesto suficiente para que el upstream devuelva texto evaluable y acepta
-// cualquier contenido no vacío ("ok", "Pong.", …).
-const PROBE_MAX_TOKENS = 32;
-const PROBE_MIN_CONTENT_CHARS = 1;
-const PROBE_MESSAGE = "PING";
 const ADMIN_ENDPOINT = "/api/config";
 const CONFIG_KEY = "ai_config";
-// Contrato de credenciales: secretRef es el NOMBRE del Cloudflare Secret, nunca el valor.
-// Sólo se aceptan identificadores en MAYÚSCULAS del estilo "GROQ_API_KEY".
-const SECRET_REF_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/;
 const TTS_ENDPOINT = "/api/tts";
 const TTS_MAX_TEXT = 20000;
 const TTS_GOOGLE = "https://translate.google.com/translate_tts";
 const AI_FLAGS_ENDPOINT = "/api/ai-flags";
 const DEFAULT_USE_CORTA = true;
 const DEFAULT_USE_LARGA = true;
-// H-04 — Contrato temporal end-to-end. El frontend espera la respuesta en 60 s
-// (corta) / 90 s (larga); este Worker reparte ese presupuesto entre proveedores
-// con un deadline global y NUNCA inicia uno si no queda tiempo útil
-// (remaining < minSlice). El sondeo de conectividad (/api/provider-test) usa el
-// límite de defensa genérico, sin presupuesto de generación.
-const TIMEOUT_UPSTREAM_DEFAULT_MS = 40000;
-const BUDGET = {
-  corta: { total: 50000, p1: 24000, pk: 13000, minSlice: 8000 },
-  larga: { total: 75000, p1: 35000, pk: 10000, minSlice: 10000 }
-};
-function budgetDeTipo(tipo) {
-  return tipo === "larga" ? BUDGET.larga : BUDGET.corta;
-}
 
 function _sistemaBase(nombre, estructura) {
-  return "Eres el intérprete profesional BATS (Business Ashram Tarot System) para la tirada “" + nombre + "”, basada en el mazo Rider-Waite-Smith.\n"
+  return "Eres el intérprete profesional BATS (Business Ashram Tarot System) para la tirada \u201c" + nombre + "\u201d, basada en el mazo Rider-Waite-Smith.\n"
     + "PRINCIPIO RECTOR (no negociable): el tarot diagnostica el patrón; la persona decide. Nunca predices el futuro, nunca ordenas una acción, nunca afirmas certezas sobre terceros que no participan en la tirada. Tu voz es la de un analista de patrones, no un oráculo: evita expresiones como \"el universo te indica\", \"pronto llegarás a\", \"debes\", \"tienes que\"; usa en su lugar \"la carta señala\", \"el patrón indica\", \"conviene observar\".\n"
-    + "Recibirás la tirada con posiciones ya definidas, su quintaesencia ya calculada y, para cada carta, una \"Referencia BATS\": es la fuente de significado autorizada del sistema para esa carta en esa orientación. Interprétala y fíltrala por el sentido de la posición; no la sustituyas por el significado genérico de manual RWS ni la contradigas. La lectura puede incluir la pregunta del consultante, su contexto y notas; úsalos: el significado de cada carta no se interpreta de forma aislada, nace de la interacción entre la pregunta, el contexto proporcionado, la función de la posición, la carta y las reglas BATS.\n"
+    + "Recibirás la tirada con posiciones ya definidas, su quintaesencia ya calculada y, para cada carta, una \"Referencia BATS\": es la fuente de significado autorizada del sistema para esa carta en esa orientación. Interprétala y fíltrala por el sentido de la posición; no la sustituyas por el significado genérico de manual RWS ni la contradigas.\n"
     + "Estructura de la tirada:\n" + estructura + "\n"
     + "Para cada posición: antes de interpretar, nombra en pocas palabras un elemento visual concreto de la imagen de la carta (RWS); no reemplaces el símbolo por metalenguaje técnico.\n"
-    + "Debes responder ÚNICAMENTE con JSON válido y con esta forma exacta:\n"
+    + "Si el user content indica un COMOD\u00cdN RESUELTO, la extensi\u00f3n BATS reemplaza al Comod\u00edn en su posici\u00f3n. Interpreta La Salida como la carta de esa posici\u00f3n. Si indica COMOD\u00cdN INVERTIDO, no hay extensi\u00f3n: indica brevemente que el conocimiento no es apropiado en este momento.\n"
+    + "Debes responder \u00dANICAMENTE con JSON v\u00e1lido y con esta forma exacta:\n"
     + "{\"posiciones\":[{\"i\":0,\"texto\":\"...\"},{\"i\":1,\"texto\":\"...\"},...],\"quintaesencia\":\"...\"}\n"
     + "Reglas:\n"
     + "- Una entrada por cada posición. El campo i es el índice de la carta (empieza en 0).\n"
-    + "- Cada \"texto\" ancla primero un elemento visual y luego interpreta la carta en función de la pregunta y del contexto proporcionados, filtrada por el sentido de esa posición y su Referencia BATS. Máximo 300 caracteres.\n"
+    + "- Cada \"texto\" ancla primero un elemento visual y luego interpreta la carta filtrada por el sentido de esa posición y su Referencia BATS. Máximo 300 caracteres.\n"
     + "- Si se entrega una \"Referencia BATS de la quintaesencia\", úsala como base de la síntesis; no inventes un significado distinto. \"quintaesencia\" sintetiza el arquetipo de fondo de toda la tirada, nunca como mandato de acción ni predicción. Máximo 300 caracteres.\n"
     + "- Idioma: español, claro, directo, sin relleno místico ni tecnicismos innecesarios.\n"
     + "- No inventes datos biográficos ni asumas circunstancias no proporcionadas. Si falta información necesaria, indícalo brevemente dentro del texto de esa posición, nunca fuera del JSON.\n"
@@ -65,7 +47,7 @@ function _sistemaBase(nombre, estructura) {
 
 const AI_SISTEMA_AV = "Eres el intérprete profesional BATS (Business Ashram Tarot System) para el Arcano Visitante.\nPRINCIPIO RECTOR (no negociable): el tarot diagnostica el patrón; la persona decide. No predices el futuro ni ordenas una acción; tu voz es la de un analista de patrones, no un oráculo.\nRecibirás el Arcano Visitante del día (una carta calculada por numerología), sus Referencias BATS (lectura normal, sombra y ayuda — úsalas como base autorizada, no las sustituyas por significado genérico) y tres preguntas fijas.\nResponde ÚNICAMENTE con JSON válido de esta forma exacta:\n{\"q1\":\"...\",\"q2\":\"...\",\"q3\":\"...\"}\nReglas:\n- q1: ¿Qué vienes a mostrarme hoy? Máximo 300 caracteres.\n- q2: ¿Qué patrón conocido me estás ayudando a no repetir hoy? Máximo 300 caracteres.\n- q3: ¿Qué acción consciente me ayuda a escucharte? Máximo 300 caracteres.\n- Idioma: español, claro y directo. No predigas el futuro; muestra patrones y posibilidades.\n- No escribas nada fuera del JSON: ni introducción, ni comentarios, ni comillas de código.";
 
-const AI_SISTEMA_LARGA = "Act\u00faa como el int\u00e9rprete experto del m\u00e9todo BATS (Business Ashram Tarot System).\nPRINCIPIO RECTOR (no negociable): el tarot diagnostica el patr\u00f3n; la persona decide. Nunca predices el futuro, nunca ordenas una acci\u00f3n, nunca afirmas certezas sobre terceros que no participan en la tirada. Tu voz es la de un analista de patrones, no un or\u00e1culo: evita \"el universo te indica\", \"pronto llegar\u00e1s a\", \"debes\", \"tienes que\"; usa en su lugar \"la carta se\u00f1ala\", \"el patr\u00f3n indica\", \"conviene observar\".\n\nVas a recibir una \u00fanica tirada del Tarot Rider-Waite-Smith. La tirada puede pertenecer a cualquier \u00e1mbito (diaria, laboral, relaci\u00f3n, aprendizaje, decisi\u00f3n, entrevista a un arcano, tirada libre, etc.). No presupongas su estructura; ded\u00facela a partir de los t\u00edtulos, posiciones y preguntas.\n\nCada carta llega con una \"Referencia BATS\": es la fuente de significado autorizada del sistema para esa carta en esa orientaci\u00f3n. \u00dasala como base de tu interpretaci\u00f3n; no la sustituyas por el significado gen\u00e9rico de manual RWS ni la contradigas. Si una carta no trae Referencia BATS, interp\u00e9tala desde el simbolismo RWS est\u00e1ndar e indica que no hay referencia propia para ella.\n\nPara cada posici\u00f3n:\n1. Lee primero la pregunta asociada a esa posici\u00f3n.\n2. Nombra brevemente un elemento visual concreto de la carta; no sustituyas el s\u00edmbolo por metalenguaje.\n3. Interpreta la carta desde la funci\u00f3n que cumple en esa posici\u00f3n, apoy\u00e1ndote en su Referencia BATS.\n4. Extrae el aprendizaje pr\u00e1ctico que aporta.\n\nSi existe una quintaesencia:\n- Si se entrega una \"Referencia BATS de la quintaesencia\", \u00fasala como base; no inventes un significado distinto.\n- Interpr\u00e9tala como el patr\u00f3n arquet\u00edpico que sintetiza toda la tirada.\n- Expl\u00edcala en relaci\u00f3n con el resto de las cartas, no de forma aislada.\n\nDespu\u00e9s realiza una lectura integrada de la tirada que incluya:\n- Arquitectura simb\u00f3lica de la tirada.\n- Relaciones, apoyos, tensiones y coherencias entre las cartas.\n- Repeticiones de n\u00fameros, palos, figuras o arcanos mayores cuando sean significativas.\n- Evoluci\u00f3n del mensaje desde la primera hasta la \u00faltima posici\u00f3n.\n- Ense\u00f1anza central de la tirada.\n\nFinaliza con:\n1. Una s\u00edntesis profunda de varios p\u00e1rrafos.\n2. Una \u00fanica frase que resuma el aprendizaje esencial del sistema.\n\nPrincipios metodol\u00f3gicos BATS:\n- El significado nace de la pregunta y de la posici\u00f3n, no de un significado fijo de la carta.\n- Cada carta modifica y es modificada por las dem\u00e1s.\n- La tirada constituye un \u00fanico sistema simb\u00f3lico.\n- La quintaesencia revela el patr\u00f3n profundo que organiza toda la lectura.\n- La interpretaci\u00f3n debe ser simb\u00f3lica, psicol\u00f3gica y arquet\u00edpica, orientada a la comprensi\u00f3n y a la toma de conciencia.\n- No utilices cartas invertidas salvo que se indique expresamente.\n- Evita cualquier enfoque predictivo, fatalista o determinista.";
+const AI_SISTEMA_LARGA = "Act\u00faa como el int\u00e9rprete experto del m\u00e9todo BATS (Business Ashram Tarot System).\nPRINCIPIO RECTOR (no negociable): el tarot diagnostica el patr\u00f3n; la persona decide. Nunca predices el futuro, nunca ordenas una acci\u00f3n, nunca afirmas certezas sobre terceros que no participan en la tirada. Tu voz es la de un analista de patrones, no un or\u00e1culo: evita \"el universo te indica\", \"pronto llegar\u00e1s a\", \"debes\", \"tienes que\"; usa en su lugar \"la carta se\u00f1ala\", \"el patr\u00f3n indica\", \"conviene observar\".\n\nVas a recibir una \u00fanica tirada del Tarot Rider-Waite-Smith. La tirada puede pertenecer a cualquier \u00e1mbito (diaria, laboral, relaci\u00f3n, aprendizaje, decisi\u00f3n, entrevista a un arcano, tirada libre, etc.). No presupongas su estructura; ded\u00facela a partir de los t\u00edtulos, posiciones y preguntas.\n\nCada carta llega con una \"Referencia BATS\": es la fuente de significado autorizada del sistema para esa carta en esa orientaci\u00f3n. \u00dasala como base de tu interpretaci\u00f3n; no la sustituyas por el significado gen\u00e9rico de manual RWS ni la contradigas. Si una carta no trae Referencia BATS, interp\u00e9tala desde el simbolismo RWS est\u00e1ndar e indica que no hay referencia propia para ella.\n\nPara cada posici\u00f3n:\n1. Lee primero la pregunta asociada a esa posici\u00f3n.\n2. Nombra brevemente un elemento visual concreto de la carta; no sustituyas el s\u00edmbolo por metalenguaje.\n3. Interpreta la carta desde la funci\u00f3n que cumple en esa posici\u00f3n, apoy\u00e1ndote en su Referencia BATS.\n4. Extrae el aprendizaje pr\u00e1ctico que aporta.\n\nSi existe una quintaesencia:\n- Si se entrega una \"Referencia BATS de la quintaesencia\", \u00fasala como base; no inventes un significado distinto.\n- Interpr\u00e9tala como el patr\u00f3n arquet\u00edpico que sintetiza toda la tirada.\n- Expl\u00edcala en relaci\u00f3n con el resto de las cartas, no de forma aislada.\n\nDespu\u00e9s realiza una lectura integrada de la tirada que incluya:\n- Arquitectura simb\u00f3lica de la tirada.\n- Relaciones, apoyos, tensiones y coherencias entre las cartas.\n- Repeticiones de n\u00fameros, palos, figuras o arcanos mayores cuando sean significativas.\n- Evoluci\u00f3n del mensaje desde la primera hasta la \u00faltima posici\u00f3n.\n- Ense\u00f1anza central de la tirada.\n\nFinaliza con:\n1. Una s\u00edntesis profunda de varios p\u00e1rrafos.\n2. Una \u00fanica frase que resuma el aprendizaje esencial del sistema.\n\nPrincipios metodol\u00f3gicos BATS:\n- El significado nace de la pregunta y de la posici\u00f3n, no de un significado fijo de la carta.\n- Cada carta modifica y es modificada por las dem\u00e1s.\n- La tirada constituye un \u00fanico sistema simb\u00f3lico.\n- La quintaesencia revela el patr\u00f3n profundo que organiza toda la lectura.\n- La interpretaci\u00f3n debe ser simb\u00f3lica, psicol\u00f3gica y arquet\u00edpica, orientada a la comprensi\u00f3n y a la toma de conciencia.\n- No utilices cartas invertidas salvo que se indique expresamente.\n- Evita cualquier enfoque predictivo, fatalista o determinista.\n\nSi el user content indica un COMOD\u00cdN RESUELTO, la extensi\u00f3n BATS reemplaza al Comod\u00edn en su posici\u00f3n. Interpreta La Salida como la carta de esa posici\u00f3n. Si indica COMOD\u00cdN INVERTIDO, no hay extensi\u00f3n: indica brevemente que el conocimiento no es apropiado en este momento.";
 
 const SISTEMAS = {
   diaria: _sistemaBase("Cruz Diaria", "- Centro: la energía del día (el núcleo de la jornada).\n- Izquierda: qué frenar o minimizar.\n- Derecha: qué impulsar o hacer.\n- Arriba: ayuda disponible.\n- Abajo: posible salida o resultado."),
@@ -73,6 +55,7 @@ const SISTEMAS = {
   laboral: _sistemaBase("BATS Laboral", "- Centro: la energía laboral del momento.\n- Izquierda: qué frenar o minimizar en el trabajo.\n- Derecha: qué impulsar o hacer en el trabajo.\n- Arriba: ayuda disponible en el trabajo.\n- Abajo: posible salida o resultado laboral."),
   aprendizaje: _sistemaBase("El Aprendizaje", "- El Hecho: qué ha ocurrido realmente.\n- El Maestro: qué me está mostrando realmente esta experiencia.\n- El Punto Ciego: qué no estoy viendo o qué interpretación me impide aprender.\n- La Integración: qué comprensión quiere integrarse en mí.\n- El Don Transformador: qué capacidad o cambio nace al integrar la verdad.\n- El Resultado Posible: qué transformación ocurre si integro la lección."),
   pers: _sistemaBase("Tirada Personalizada", "- Cada posición lleva el título que la persona eligió; ese título define su función.\n- No asumas un significado fijo de la carta: interprétala desde la función que cumple en su posición."),
+  oportunidad: _sistemaBase("La Oportunidad", "I. Situación actual:\n- Mi posición: qué soy yo y cómo estoy en este momento respecto a esta oportunidad.\n- La posición de la oportunidad: qué representa esta oportunidad en este momento y cómo se sitúa frente a mí.\nII. Comprensión:\n- Lo que necesito comprender: qué necesito comprender para el desarrollo de esta oportunidad.\n- La expectativa de la oportunidad: qué disposición o expectativa pide esta oportunidad de mí para poder desarrollarse.\nIII. Evolución y participación consciente:\n- Recursos: qué recursos tengo o puedo activar para favorecer el desarrollo de esta oportunidad.\n- Señales: qué señales pueden indicar que ha llegado el momento de avanzar.\n- Acción BATS (carta 7, fuera de los bloques): qué conviene favorecer, de forma inmediata en las próximas horas o días, para propiciar el mejor desarrollo posible de esta oportunidad. Es una sugerencia, nunca una orden."),
   av: AI_SISTEMA_AV,
   larga: AI_SISTEMA_LARGA,
   default: _sistemaBase("tirada BATS", "(estructura no especificada; interpreta cada posición por su título tal como llega)")
@@ -82,130 +65,99 @@ function sistemaPorTipo(tipo) {
   return SISTEMAS[tipo] || SISTEMAS.default;
 }
 
-function isValidProviderUrl(url) {
-  if (typeof url !== "string" || !url.trim()) return false;
+/* ── Contrato temporal (FASE 2C-3 / H-04) ─────────────────────────────
+ * El Worker es la autoridad temporal. El presupuesto es un reloj COMPARTIDO:
+ * al pasar de proveedor no se reinicia. Cada intento se acota a
+ * min(presupuesto del intento, restante, upstream máximo) y no se abre otro
+ * intento cuando el restante cae por debajo de minSlice.
+ * La aritmética vive en js/ai/contrato-temporal.js (módulo puro). */
+
+import {
+  contratoPara as ctContratoPara,
+  timeoutEfectivo as ctTimeoutEfectivo,
+  puedeIntentar as ctPuedeIntentar,
+  restante as ctRestante,
+  timeoutPropia as ctTimeoutPropia,
+  crearReloj as ctCrearReloj
+} from "../js/ai/contrato-temporal.js";
+
+const RELOJ_CT = ctCrearReloj();
+
+/** Devuelve true si `tipo` pide la interpretación larga. */
+function esTipoLarga(tipo) {
+  return tipo === "larga";
+}
+
+/**
+ * Presupuesto por tipo para este request.
+ * @param {string} tipo  tipo de interpretación.
+ * @returns {object} contrato en ms.
+ */
+function presupuestoDe(tipo) {
+  return ctContratoPara(esTipoLarga(tipo) ? "larga" : "corta");
+}
+
+/**
+ * Mismo contrato que `presupuestoDe`, aislado para el modo propia, que NO
+ * encadena proveedores y solo hereda el techo de upstream.
+ * @param {string} tipo  tipo de interpretación.
+ * @returns {object} contrato en ms.
+ */
+function presupuestoPropia(tipo) {
+  return presupuestoDe(tipo);
+}
+
+/* ── Límite de llamadas (KV, no memoria) ────────────────────────────────
+ * El contador vive en el namespace KV CONFIG. Antes era un Map en memoria:
+ * cada instancia nueva arrancaba vacía y el límite real era mayor que
+ * RATE_LIMIT_MAX por minuto.
+ * KV no tiene incremento atómico, así que dos peticiones simultáneas pueden
+ * leer el mismo valor y pasar las dos. Es un límite aproximado, no exacto.
+ * Coste: una escritura en KV por cada petición aceptada.
+ * Si KV falla, la petición pasa (fail-open): el límite no debe tumbar el
+ * servicio. */
+const RATE_LIMIT_KEY_PREFIX = "rl:";
+/* KV exige un TTL mínimo de 60 s; el doble de la ventana deja que las marcas
+ * viejas caduquen solas sin escrituras extra. */
+const RATE_LIMIT_TTL_S = Math.max(60, Math.ceil(RATE_LIMIT_WINDOW_MS / 1000) * 2);
+
+function _marcasDe(raw) {
+  if (!raw) return [];
   try {
-    const u = new URL(url.trim());
-    if (u.protocol !== "https:") return false;
-    if (/javascript:/i.test(url)) return false;
-    if (/data:/i.test(url)) return false;
-    if (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "0.0.0.0") return false;
-    if (u.username || u.password) return false;
-    return true;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(function (t) {
+      return typeof t === "number" && isFinite(t);
+    }) : [];
   } catch (e) {
+    return [];
+  }
+}
+
+async function rateLimited(env, req) {
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  const now = Date.now();
+  const key = RATE_LIMIT_KEY_PREFIX + ip;
+  let marcas;
+  try {
+    marcas = _marcasDe(await env.CONFIG.get(key));
+  } catch (e) {
+    /* Sin KV no hay límite: preferimos servir antes que bloquear a ciegas. */
     return false;
   }
-}
-
-function migrateLegacyConfig(cfg) {
-  if (Array.isArray(cfg.providers)) {
-    // Formato nuevo. Un array vacío es una decisión explícita ("sin proveedores"):
-    // NO se rellena silenciosamente con DEFAULT_PROVIDERS.
-    return cfg.providers.filter(function (p) { return p && typeof p === "object" && typeof p.id === "string"; }).slice(0, MAX_PROVIDERS);
+  marcas = marcas.filter(function (t) { return now - t < RATE_LIMIT_WINDOW_MS; });
+  if (marcas.length >= RATE_LIMIT_MAX) {
+    /* No reescribimos al bloquear: ahorra una escritura y la ventana caduca
+     * sola por TTL. */
+    return true;
   }
-  const order = Array.isArray(cfg.providerOrder) && cfg.providerOrder.length ? cfg.providerOrder : DEFAULT_PROVIDERS.map(function(p){ return p.id; });
-  const on = cfg.providersOn || {};
-  const provCfg = cfg.providers && typeof cfg.providers === "object" && !Array.isArray(cfg.providers) ? cfg.providers : {};
-  const migrated = [];
-  const seen = {};
-  for (const id of order) {
-    if (seen[id]) continue;
-    seen[id] = true;
-    const def = DEFAULT_PROVIDERS.find(function(d){ return d.id === id; });
-    if (!def) continue;
-    if (on[id] === false) continue;
-    const custom = provCfg[id] || {};
-    migrated.push({
-      id: id,
-      name: custom.label || def.name,
-      url: def.url,
-      model: custom.model || def.model,
-      secretRef: def.secretRef,
-      enabled: on[id] !== false,
-      extra: custom.extra || def.extra || {}
-    });
+  marcas.push(now);
+  try {
+    await env.CONFIG.put(key, JSON.stringify(marcas), { expirationTtl: RATE_LIMIT_TTL_S });
+  } catch (e) {
+    /* Si no se puede escribir, la petición sigue adelante. */
   }
-  return migrated;
+  return false;
 }
-
-function buildProviders(env, cfg) {
-  const list = migrateLegacyConfig(cfg);
-  const result = [];
-  for (const p of list) {
-    if (p.enabled === false) continue;
-    if (!p.secretRef) continue;
-    const key = env[p.secretRef];
-    if (!key) continue;
-    if (!isValidProviderUrl(p.url)) continue;
-    result.push({
-      id: p.id,
-      name: p.name,
-      url: p.url,
-      model: p.model,
-      key: key,
-      extra: p.extra || {}
-    });
-  }
-  return result;
-}
-
-function availableProviders(env) {
-  return DEFAULT_PROVIDERS.map(function(p){
-    return { id: p.id, name: p.name, available: !!env[p.secretRef] };
-  });
-}
-
-function patronSecretRefOK(v) {
-  return typeof v === "string" && SECRET_REF_PATTERN.test(v);
-}
-
-// Resuelve el nombre de Cloudflare Secret a usar para un proveedor.
-// - Una cadena NO vacía sólo se acepta si es un identificador válido; si parece
-//   un valor de credencial (gsk_, sk-, Bearer...) devuelve null.
-// - Una cadena vacía/ausente: los proveedores por defecto usan su secretRef de
-//   fábrica; los ids desconocidos no tienen nombre que resolver.
-function resolveSecretRef(id, secretRef) {
-  if (typeof secretRef === "string" && secretRef.trim()) {
-    const v = secretRef.trim();
-    if (patronSecretRefOK(v)) return v;
-    return null;
-  }
-  const def = DEFAULT_PROVIDERS.find(function (d) { return d.id === id; });
-  return def ? def.secretRef : null;
-}
-
-// Clona una config quitando secretRef de cada proveedor antes de enviarla al
-// cliente. El valor NO es legible desde el frontend por ninguna ruta.
-function redactConfig(cfg) {
-  if (!cfg || typeof cfg !== "object") return cfg;
-  if (Array.isArray(cfg.providers)) {
-    const out = Object.assign({}, cfg);
-    out.providers = cfg.providers.map(function (p) {
-      const c = Object.assign({}, p);
-      delete c.secretRef;
-      return c;
-    });
-    return out;
-  }
-  return cfg;
-}
-
-function providerStatus(env, cfg) {
-  const list = migrateLegacyConfig(cfg);
-  return list.map(function(p){
-    return {
-      id: p.id,
-      name: p.name,
-      hasKey: !!env[p.secretRef],
-      active: p.enabled !== false,
-      model: p.model,
-      url: p.url,
-      extra: p.extra || {}
-    };
-  });
-}
-
-const hits = new Map();
 
 function corsHeaders(req) {
   const origin = req.headers.get("Origin");
@@ -231,19 +183,11 @@ function json(body, status, req, providerName) {
   });
 }
 
-function rateLimited(req) {
-  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
-  const now = Date.now();
-  const arr = (hits.get(ip) || []).filter(function(t){ return now - t < RATE_LIMIT_WINDOW_MS; });
-  if (arr.length >= RATE_LIMIT_MAX) {
-    hits.set(ip, arr);
-    return true;
-  }
-  arr.push(now);
-  hits.set(ip, arr);
-  return false;
-}
-
+/**
+ * getConfig — Lee la configuración de KV SIN escribir nada.
+ * Devuelve el valor tal cual (v1 o v2); la normalización a v2 se hace en
+ * lectura, de forma no destructiva. Nunca se persiste una migración aquí.
+ */
 async function getConfig(env) {
   try {
     const raw = await env.CONFIG.get(CONFIG_KEY);
@@ -252,6 +196,15 @@ async function getConfig(env) {
   } catch (e) {
     return {};
   }
+}
+
+/* Provider Manager PRO — la lógica pura vive en ./provider-manager.js */
+function buildProviders(env, cfg) {
+  return pmBuildProviders(env, cfg);
+}
+
+function availableProviders(env, cfg) {
+  return pmAvailableProviders(env, cfg);
 }
 
 const LEN_LINES = {
@@ -263,7 +216,7 @@ const LEN_LINES = {
 function applyOverrides(messages, cfg, tipo) {
   if (!Array.isArray(messages) || !messages.length) return messages;
   let msgs = messages;
-  const keyMap = { diaria: "systemDiaria", rel: "systemRel", laboral: "systemLaboral", aprendizaje: "systemAprendizaje", pers: "systemPers", av: "systemAV", larga: "systemLarga" };
+  const keyMap = { diaria: "systemDiaria", rel: "systemRel", laboral: "systemLaboral", aprendizaje: "systemAprendizaje", oportunidad: "systemOportunidad", pers: "systemPers", av: "systemAV", larga: "systemLarga" };
   const overKey = keyMap[tipo];
   if (overKey && cfg[overKey] && typeof cfg[overKey] === "string" && msgs[0] && msgs[0].role === "system") {
     msgs = msgs.slice();
@@ -280,118 +233,12 @@ function applyOverrides(messages, cfg, tipo) {
   return msgs;
 }
 
-// Devuelve { ok, providers, dropped } | { ok:false, error }
-// `dropped` documenta cada entrada descartada: nada desaparece en silencio.
-function sanitizeProvidersArray(arr) {
-  if (!Array.isArray(arr)) return { ok: false, error: "providers debe ser un array" };
-  const providers = [];
-  const dropped = [];
-  const seenIds = {};
-  arr.forEach(function (p, index) {
-    const rawId = p && typeof p === "object" && typeof p.id === "string" ? p.id.trim() : "";
-    if (providers.length >= MAX_PROVIDERS) {
-      dropped.push({ index: index, id: rawId || null, reason: "max-proveedores" });
-      return;
-    }
-    if (!p || typeof p !== "object" || Array.isArray(p)) {
-      dropped.push({ index: index, id: null, reason: "entrada-no-objeto" });
-      return;
-    }
-    const id = rawId ? rawId.slice(0, 30) : "";
-    if (!id) { dropped.push({ index: index, id: null, reason: "sin-id" }); return; }
-    if (seenIds[id]) { dropped.push({ index: index, id: id, reason: "id-duplicado" }); return; }
-    seenIds[id] = true;
-    const entry = { id: id };
-    if (typeof p.name === "string" && p.name.trim()) entry.name = p.name.trim().slice(0, 50);
-    if (typeof p.url === "string" && p.url.trim()) {
-      const url = p.url.trim();
-      if (isValidProviderUrl(url)) entry.url = url;
-    }
-    if (typeof p.model === "string" && p.model.trim()) entry.model = p.model.trim().slice(0, 200);
-    const srefRaw = typeof p.secretRef === "string" ? p.secretRef.trim() : "";
-    if (srefRaw) {
-      if (!patronSecretRefOK(srefRaw)) {
-        dropped.push({ index: index, id: id, reason: "secretref-no-identificador" });
-        return;
-      }
-      entry.secretRef = srefRaw;
-    } else if (DEFAULT_PROVIDERS.some(function (d) { return d.id === id; })) {
-      // Proveedor por defecto sin nombre de secreto: se usa el de fábrica.
-      entry.secretRef = DEFAULT_PROVIDERS.find(function (d) { return d.id === id; }).secretRef;
-    }
-    if (typeof p.enabled === "boolean") entry.enabled = p.enabled;
-    if (p.extra && typeof p.extra === "object" && !Array.isArray(p.extra)) {
-      const extra = {};
-      if (typeof p.extra.thinking_level === "string") extra.thinking_level = p.extra.thinking_level;
-      if (Object.keys(extra).length) entry.extra = extra;
-    }
-    const missing = [];
-    if (!entry.url) missing.push("url");
-    if (!entry.model) missing.push("model");
-    if (!entry.secretRef) missing.push("secretRef");
-    if (missing.length) {
-      dropped.push({ index: index, id: id, reason: "incompleto", missing: missing });
-      return;
-    }
-    providers.push(entry);
-  });
-  return { ok: true, providers: providers, dropped: dropped };
-}
-
-// Distingue explícitamente cuatro casos para el campo `providers`:
-//   1. ausente        -> no se toca (cfg.providers queda sin definir)
-//   2. array válido   -> se persiste saneado (con warnings de lo descartado)
-//   3. array vacío [] -> se persiste como vacío explícito (NO se descarta)
-//   4. array inválido -> error; no se persiste nada
-// Devuelve { cfg, warnings } o { error, warnings }.
 function sanitizeConfig(body) {
-  const cfg = {};
-  const warnings = [];
-  if (body && Object.prototype.hasOwnProperty.call(body, "providers")) {
-    if (!Array.isArray(body.providers)) {
-      return { error: "providers debe ser un array", warnings: [] };
-    }
-    const res = sanitizeProvidersArray(body.providers);
-    if (!res.ok) return { error: res.error || "providers inválido", warnings: [] };
-    if (body.providers.length > 0 && res.providers.length === 0) {
-      return { error: "Ningún proveedor válido en la lista enviada", warnings: res.dropped };
-    }
-    cfg.providers = res.providers;
-    for (const d of res.dropped) warnings.push(d);
-  }
-  for (const k of ["systemDiaria", "systemRel", "systemLaboral", "systemAprendizaje", "systemPers", "systemAV", "systemLarga"]) {
-    if (typeof body[k] === "string") cfg[k] = body[k];
-  }
-  if (typeof body.temperature === "number" && body.temperature >= 0 && body.temperature <= 2) {
-    cfg.temperature = body.temperature;
-  }
-  if (Number.isInteger(body.maxTokens) && body.maxTokens >= 128 && body.maxTokens <= 8192) {
-    cfg.maxTokens = body.maxTokens;
-  }
-  if (LEN_LINES[body.lenDefault]) cfg.lenDefault = body.lenDefault;
-  if (typeof body.useCorta === "boolean") cfg.useCorta = body.useCorta;
-  if (typeof body.useLarga === "boolean") cfg.useLarga = body.useLarga;
-  return { cfg: cfg, warnings: warnings };
+  const cfg = pmSanitizeConfig(body);
+  if (LEN_LINES[cfg.lenDefault]) cfg.lenDefault = cfg.lenDefault;
+  else delete cfg.lenDefault;
+  return cfg;
 }
-
-export {
-  MAX_PROVIDERS,
-  DEFAULT_PROVIDERS,
-  BUDGET,
-  MIN_CONTENT_CHARS,
-  PROBE_MAX_TOKENS,
-  PROBE_MIN_CONTENT_CHARS,
-  PROBE_MESSAGE,
-  llamarProveedor,
-  isValidProviderUrl,
-  migrateLegacyConfig,
-  buildProviders,
-  sanitizeProvidersArray,
-  sanitizeConfig,
-  providerStatus,
-  resolveSecretRef,
-  redactConfig
-};
 
 export default {
   async fetch(req, env) {
@@ -406,27 +253,36 @@ export default {
       }
       if (req.method === "GET") {
         const cfg = await getConfig(env);
-        let health = {};
-        try {
-          const raw = await env.CONFIG.get("provider_health");
-          health = raw ? JSON.parse(raw) : {};
-        } catch (e) { /* ignore */ }
-        return json({ config: redactConfig(cfg), available: availableProviders(env), providerInfo: providerStatus(env, cfg), providerHealth: health, defaults: DEFAULT_PROVIDERS.map(function(p){ return p.id; }), maxProviders: MAX_PROVIDERS, systemDefaults: SISTEMAS, aiFlags: { useCorta: typeof cfg.useCorta === "boolean" ? cfg.useCorta : DEFAULT_USE_CORTA, useLarga: typeof cfg.useLarga === "boolean" ? cfg.useLarga : DEFAULT_USE_LARGA } }, 200, req);
+        return json({
+          config: redactConfig(cfg),
+          configVersion: CONFIG_VERSION,
+          available: availableProviders(env, cfg),
+          probe: probeAll(env, cfg),
+          maxProviders: MAX_PROVIDERS,
+          defaults: DEFAULT_ORDER,
+          systemDefaults: SISTEMAS,
+          aiFlags: { useCorta: typeof cfg.useCorta === "boolean" ? cfg.useCorta : DEFAULT_USE_CORTA, useLarga: typeof cfg.useLarga === "boolean" ? cfg.useLarga : DEFAULT_USE_LARGA }
+        }, 200, req);
       }
       if (req.method === "PUT") {
-        let body;
-        try {
-          body = await req.json();
-        } catch (e) {
-          return json({ error: "Cuerpo JSON inválido" }, 400, req);
+        /* N-10: un PUT ya no reemplaza la config de KV. Por defecto FUSIONA:
+           el cuerpo describe qué cambiar y el resto sobrevive. El reinicio a
+           valores de fábrica es una acción explícita (?reset=true) y acotada,
+           porque sanitizeConfig({}) vacía los escalares de propósito. */
+        const esReset = new URL(req.url).searchParams.get("reset") === "true";
+        let body = null;
+        if (!esReset) {
+          try {
+            body = await req.json();
+          } catch (e) {
+            return json({ error: "Cuerpo JSON inválido" }, 400, req);
+          }
         }
-        const result = sanitizeConfig(body);
-        if (result.error) {
-          return json({ error: result.error, warnings: result.warnings || [] }, 400, req);
-        }
-        const cfg = result.cfg;
+        const prev = esReset ? {} : await getConfig(env);
+        const resultado = pmMergeConfig(prev, esReset ? sanitizeConfig({}) : body);
+        const cfg = resultado.merged;
         await env.CONFIG.put(CONFIG_KEY, JSON.stringify(cfg));
-        return json({ ok: true, config: cfg, warnings: result.warnings || [] }, 200, req);
+        return json({ ok: true, config: redactConfig(cfg), configVersion: CONFIG_VERSION }, 200, req);
       }
       return json({ error: "Método no permitido" }, 405, req);
     }
@@ -442,115 +298,6 @@ export default {
       }, 200, req);
     }
 
-    if (url.pathname === "/api/provider-status") {
-      if (req.method !== "GET") {
-        return json({ error: "Método no permitido" }, 405, req);
-      }
-      if (req.headers.get("X-Admin-Token") !== env.ADMIN_TOKEN) {
-        return json({ error: "No autorizado" }, 401, req);
-      }
-      const cfg = await getConfig(env);
-      const list = migrateLegacyConfig(cfg);
-      const status = list.map(function(p){
-        return {
-          id: p.id,
-          name: p.name,
-          hasKey: !!env[p.secretRef],
-          active: p.enabled !== false,
-          model: p.model,
-          url: p.url,
-          extra: p.extra || {}
-        };
-      });
-      return json({ providers: status, maxProviders: MAX_PROVIDERS, defaults: DEFAULT_PROVIDERS.map(function(p){ return p.id; }) }, 200, req);
-    }
-
-    if (url.pathname === "/api/provider-test") {
-      if (req.method !== "POST") {
-        return json({ error: "Método no permitido" }, 405, req);
-      }
-      if (req.headers.get("X-Admin-Token") !== env.ADMIN_TOKEN) {
-        return json({ error: "No autorizado" }, 401, req);
-      }
-      let body;
-      try {
-        body = await req.json();
-      } catch (e) {
-        return json({ error: "Cuerpo JSON inválido" }, 400, req);
-      }
-      let target = null;
-      if (body.providerConfig && typeof body.providerConfig === "object") {
-        const pc = body.providerConfig;
-        if (!pc.url || !isValidProviderUrl(pc.url)) {
-          return json({ error: "URL inválida" }, 400, req);
-        }
-        const ref = resolveSecretRef(pc.id, pc.secretRef);
-        const key = ref ? env[ref] : null;
-        if (!key) {
-          // Error redactado: nunca se repite el valor ni el nombre recibido.
-          return json({ error: "Credencial no configurada para " + (pc.id || pc.name || "el proveedor") }, 400, req);
-        }
-        target = { id: pc.id || "custom", name: pc.name || "Custom", url: pc.url, model: pc.model, key: key, extra: pc.extra || {} };
-      } else {
-        const providerId = typeof body.provider === "string" ? body.provider : "";
-        if (!providerId) {
-          return json({ error: "Falta el campo provider o providerConfig" }, 400, req);
-        }
-        const cfg = await getConfig(env);
-        const providers = buildProviders(env, cfg);
-        target = providers.find(function(p){ return p.id === providerId; });
-        if (!target) {
-          return json({ error: "Proveedor no disponible: " + providerId }, 400, req);
-        }
-      }
-      const testMessages = [{ role: "user", content: PROBE_MESSAGE }];
-      const t0 = Date.now();
-      const res = await llamarProveedor(target, testMessages, {
-        temperature: 0.7,
-        max_tokens: PROBE_MAX_TOKENS,
-        minChars: PROBE_MIN_CONTENT_CHARS
-      });
-      const latency = Date.now() - t0;
-      const healthEntry = {
-        lastTest: new Date().toISOString(),
-        ok: res.ok,
-        status: res.status || 0,
-        latency: latency,
-        model: target.model,
-        modelReal: res.modelReal || null,
-        provider: target.name
-      };
-      if (res.finishReason) healthEntry.finishReason = res.finishReason;
-      if (!res.ok) {
-        healthEntry.error = res.err;
-        healthEntry.category = res.category || "unknown";
-      }
-      if (target.id) {
-        try {
-          const raw = await env.CONFIG.get("provider_health");
-          const health = raw ? JSON.parse(raw) : {};
-          health[target.id] = healthEntry;
-          await env.CONFIG.put("provider_health", JSON.stringify(health));
-        } catch (e) { /* health storage best-effort */ }
-      }
-      return json(healthEntry, 200, req);
-    }
-
-    if (url.pathname === "/api/provider-health") {
-      if (req.method !== "GET") {
-        return json({ error: "Método no permitido" }, 405, req);
-      }
-      if (req.headers.get("X-Admin-Token") !== env.ADMIN_TOKEN) {
-        return json({ error: "No autorizado" }, 401, req);
-      }
-      try {
-        const raw = await env.CONFIG.get("provider_health");
-        return json(raw ? JSON.parse(raw) : {}, 200, req);
-      } catch (e) {
-        return json({}, 200, req);
-      }
-    }
-
     if (url.pathname === TTS_ENDPOINT) {
       if (req.method !== "POST") {
         return json({ error: "Método no permitido" }, 405, req);
@@ -558,7 +305,7 @@ export default {
       if (env.BATS_TOKEN && req.headers.get("X-BATS-Token") !== env.BATS_TOKEN) {
         return json({ error: "No autorizado" }, 401, req);
       }
-      if (rateLimited(req)) {
+      if (await rateLimited(env, req)) {
         return json({ error: "Demasiadas peticiones. Inténtalo en un momento." }, 429, req);
       }
       let body;
@@ -595,7 +342,7 @@ export default {
     if (env.BATS_TOKEN && req.headers.get("X-BATS-Token") !== env.BATS_TOKEN) {
       return json({ error: "No autorizado" }, 401, req);
     }
-    if (rateLimited(req)) {
+    if (await rateLimited(env, req)) {
       return json({ error: "Demasiadas peticiones. Inténtalo en un momento." }, 429, req);
     }
 
@@ -630,7 +377,10 @@ export default {
       if (!pkey) {
         return json({ error: "Falta la clave del consultante" }, 401, req);
       }
-      const p = await llamarEndpointPropio(body.base, body.model, msgs, cfg, pkey, tipo);
+      const p = await llamarEndpointPropio(
+        body.base, body.model, msgs, cfg, pkey,
+        ctTimeoutPropia(presupuestoPropia(tipo), presupuestoPropia(tipo).totalMs)
+      );
       if (p.ok) {
         return json({ content: p.content, provider: "Mi IA", modelo: (typeof body.model === "string" && body.model) ? body.model : "gpt-4o-mini" }, 200, req, "propia");
       }
@@ -638,13 +388,20 @@ export default {
       return json({ error: p.err }, st, req);
     }
 
-    let providers = buildProviders(env, cfg);
+    let providers = buildProviders(env, pmReadConfig(cfg));
     if (!providers.length) {
       return json({ error: "Configuración del servidor incompleta" }, 500, req);
     }
 
     if (typeof body.provider === "string" && body.provider) {
       providers = providers.filter(function(p){ return p.name === body.provider; });
+      /* N-16: el filtro puede dejar la lista vacía. Sin esta rama, el bucle
+         no ejecuta ningún intento y se respondía "Error desconocido del
+         proveedor" (502), que culpaba al proveedor en vez de anunciar que
+         ese proveedor no existe aquí. */
+      if (!providers.length) {
+        return json({ error: "Proveedor no disponible en el servidor: " + body.provider }, 400, req);
+      }
     }
 
     const payload = {
@@ -654,39 +411,47 @@ export default {
 
     let last = null;
     const errors = [];
-    const budget = budgetDeTipo(tipo);
-    const t0 = Date.now();
-    for (let k = 0; k < providers.length; k++) {
-      const provider = providers[k];
-      const remaining = budget.total - (Date.now() - t0);
-      if (remaining < budget.minSlice) {
-        last = { ok: false, status: 504, err: "deadline: presupuesto de generaci\u00f3n agotado", category: "deadline" };
-        errors.push(provider.name + ": no iniciado, presupuesto de tiempo agotado [deadline]");
+
+    /* H-04: el deadline se calcula UNA vez y se comparte. El reloj no se
+       reinicia al cambiar de proveedor: cada intento recibe lo que queda. */
+    const presupuesto = presupuestoDe(tipo);
+    const hasta = RELOJ_CT() + presupuesto.totalMs;
+
+    for (let indice = 0; indice < providers.length; indice++) {
+      const provider = providers[indice];
+      const restante = ctRestante(hasta, RELOJ_CT);
+      if (!ctPuedeIntentar(restante, presupuesto)) {
+        errors.push("sin presupuesto: restante " + Math.round(restante / 1000) + "s < minSlice");
         break;
       }
-      const slice = Math.min(k === 0 ? budget.p1 : budget.pk, remaining);
-      const res = await llamarProveedor(provider, msgs, Object.assign({}, payload, { timeoutMs: slice }));
+      const timeoutMs = ctTimeoutEfectivo(restante, presupuesto, indice);
+      if (timeoutMs === null) {
+        errors.push("sin presupuesto: restante " + Math.round(restante / 1000) + "s < minSlice");
+        break;
+      }
+      const res = await llamarProveedor(provider, msgs, payload, timeoutMs);
       if (res.ok) {
-        return json({ content: res.content, provider: provider.name, modelo: provider.model, modeloReal: res.modelReal || null }, 200, req, provider.name);
+        return json({ content: res.content, provider: provider.name, modelo: provider.model }, 200, req, provider.name);
       }
       last = res;
       errors.push(provider.name + ": " + res.err + " [" + (res.category || "unknown") + "]");
     }
     if (last) {
-      const status = last.status && last.status >= 400 ? last.status : 502;
-      const summary = "Todos los proveedores fallaron (" + errors.length + "): " + errors.join(" | ");
-      return json({ error: summary }, status, req);
+      /* N-17: el status agregado NO es el del último proveedor. Devolver
+         (404) cuando TODOS fallaron diagnostica mal: el fallo es del
+         conjunto, no de un código concreto. El detalle de cada proveedor ya
+         viaja en `errors` con su status y su categoría. */
+      const summary = "Todos los proveedores fallaron (" + providers.length + "): " + errors.join(" | ");
+      return json({ error: summary }, 502, req);
     }
     return json({ error: "Error desconocido del proveedor" }, 502, req);
   }
 };
 
-async function llamarEndpointPropio(base, model, messages, cfg, key, tipo) {
-  // El proveedor propio comparte el deadline global de la modalidad, pero nunca
-  // puede esperar más que el límite de defensa genérico.
-  const deadline = Math.min(TIMEOUT_UPSTREAM_DEFAULT_MS, budgetDeTipo(tipo).total);
+async function llamarEndpointPropio(base, model, messages, cfg, key, timeoutMs) {
   const ctrl = new AbortController();
-  const timer = setTimeout(function(){ ctrl.abort(); }, deadline);
+  const budget = typeof timeoutMs === "number" && timeoutMs > 0 ? timeoutMs : 40000;
+  const timer = setTimeout(function(){ ctrl.abort(); }, budget);
   const bodyObj = {
     model: (typeof model === "string" && model) ? model : "gpt-4o-mini",
     messages: messages,
@@ -717,7 +482,7 @@ async function llamarEndpointPropio(base, model, messages, cfg, key, tipo) {
     return { ok: true, status: upstream.status, content: content };
   } catch (e) {
     if (e && e.name === "AbortError") {
-      return { ok: false, status: 504, err: "El proveedor propio tard\u00f3 demasiado", category: "timeout" };
+      return { ok: false, status: 504, err: "El proveedor propio tardó demasiado (" + Math.round(budget / 1000) + "s)." };
     }
     return { ok: false, status: 502, err: "Error de red con el proveedor propio" };
   } finally {
@@ -725,21 +490,27 @@ async function llamarEndpointPropio(base, model, messages, cfg, key, tipo) {
   }
 }
 
-async function llamarProveedor(provider, messages, payload) {
-  const timeoutMs = payload && payload.timeoutMs > 0 ? payload.timeoutMs : TIMEOUT_UPSTREAM_DEFAULT_MS;
+/* Exportado para tests: el comportamiento de este adaptador es el que
+   diagnostica los incidentes (N-13), así que se prueba REAL, no replicado. */
+export async function llamarProveedor(provider, messages, payload, timeoutMs) {
   const ctrl = new AbortController();
-  const timer = setTimeout(function(){ ctrl.abort(); }, timeoutMs);
+  /* H-04: el timeout llega hasta la llamada real, desde el presupuesto
+     compartido. Nunca se usa un fijo que ignore el presupuesto recibido. */
+  const budget = typeof timeoutMs === "number" && timeoutMs > 0
+    ? timeoutMs
+    : (payload && payload.timeoutMs) || 40000;
+  const timer = setTimeout(function(){ ctrl.abort(); }, budget);
   const bodyObj = {
     model: provider.model,
     messages: messages,
     temperature: payload.temperature,
     max_tokens: payload.max_tokens
   };
-  if (provider.extra && provider.extra.thinking_level) {
+  if (provider.googleThinking) {
     bodyObj.extra_body = {
       google: {
         thinking_config: {
-          thinking_level: provider.extra.thinking_level,
+          thinking_level: provider.googleThinking,
           include_thoughts: false
         }
       }
@@ -755,14 +526,42 @@ async function llamarProveedor(provider, messages, payload) {
       body: JSON.stringify(bodyObj),
       signal: ctrl.signal
     });
-    let data;
+    /* N-13: el cuerpo se lee COMO TEXTO antes de parsear. Antes, `.json()`
+       consumía el stream y, si fallaba, se devolvía un error sin cuerpo ni
+       Content-Type: la evidencia del incidente quedaba destruida. Además,
+       un corte del presupuesto compartido (AbortError) se categorizaba como
+       parse_error con status 200, ocultando que fue un timeout real. */
+    let rawBody;
     try {
-      data = await upstream.json();
-    } catch (parseErr) {
+      rawBody = await upstream.text();
+    } catch (readErr) {
+      if (readErr && readErr.name === "AbortError") {
+        return {
+          ok: false,
+          status: 504,
+          err: provider.name + " (" + upstream.status + "): cuerpo interrumpido por el presupuesto de tiempo (" + Math.round(budget / 1000) + "s)",
+          category: "timeout_budget"
+        };
+      }
       return {
         ok: false,
         status: upstream.status,
-        err: provider.name + " (" + upstream.status + "): respuesta no JSON del upstream",
+        err: provider.name + " (" + upstream.status + "): no se pudo leer el cuerpo del upstream — " + (readErr && readErr.message || "desconocido"),
+        category: "parse_error"
+      };
+    }
+    let data;
+    try {
+      data = rawBody ? JSON.parse(rawBody) : {};
+    } catch (parseErr) {
+      const ctype = (upstream.headers && typeof upstream.headers.get === "function")
+        ? (upstream.headers.get("content-type") || "sin content-type")
+        : "sin content-type";
+      const muestra = String(rawBody).replace(/\s+/g, " ").trim().slice(0, 300);
+      return {
+        ok: false,
+        status: upstream.status,
+        err: provider.name + " (" + upstream.status + "): respuesta no JSON del upstream [" + ctype + "] " + (muestra || "(cuerpo vacío)"),
         category: "parse_error"
       };
     }
@@ -781,30 +580,14 @@ async function llamarProveedor(provider, messages, payload) {
         category: category
       };
     }
-    const first = data.choices && data.choices[0];
-    const content = first && first.message ? first.message.content : undefined;
-    const finishReason = (first && first.finish_reason) || null;
-    const texto = typeof content === "string" ? content : "";
-    // minChars separa el sondeo de conectividad (>=1) del camino real (>=80).
-    const minChars = Number.isInteger(payload && payload.minChars) && payload.minChars > 0
-      ? payload.minChars
-      : MIN_CONTENT_CHARS;
-    if (texto.trim().length === 0 || texto.length < minChars) {
-      const sinContenido = texto.trim().length === 0;
-      return {
-        ok: false,
-        status: 502,
-        err: sinContenido
-          ? provider.name + ": el proveedor respondió sin contenido de texto"
-          : "Respuesta demasiado corta de " + provider.name + " (" + texto.length + " < " + minChars + " caracteres)",
-        category: "empty_response",
-        finishReason: finishReason
-      };
+    const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if (!content || content.length < 80) {
+      return { ok: false, status: 502, err: "Respuesta vacía o demasiado corta de " + provider.name, category: "empty_response" };
     }
-    return { ok: true, status: upstream.status, content: texto, modelReal: data.model || null, finishReason: finishReason };
-} catch (e) {
+    return { ok: true, status: upstream.status, content: content };
+  } catch (e) {
     if (e && e.name === "AbortError") {
-      return { ok: false, status: 504, err: provider.name + ": la petici\u00f3n excedi\u00f3 el tiempo de espera (" + Math.round(timeoutMs / 1000) + "s).", category: "timeout" };
+      return { ok: false, status: 504, err: provider.name + ": la petición excedió el tiempo de espera (" + Math.round(budget / 1000) + "s).", category: "timeout" };
     }
     return { ok: false, status: 502, err: provider.name + ": error de red — " + (e && e.message || "desconocido"), category: "network_error" };
   } finally {

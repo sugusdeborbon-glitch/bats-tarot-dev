@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="icono-512.png">
-<link rel="stylesheet" href="style.css?v=1.10.0">
+<link rel="stylesheet" href="style.css?v=1.12.0">
 </head>
 <body>
 
@@ -31,6 +31,7 @@
   <button class="menu-item" onclick="irA('relacion')">Tirada de la relación</button>
   <button class="menu-item" onclick="irA('bats-laboral')">BATS Laboral</button>
   <button class="menu-item" onclick="irA('aprendizaje')">El Aprendizaje</button>
+  <button class="menu-item" onclick="irA('oportunidad')">La Oportunidad</button>
   <button class="menu-item" onclick="irA('personalizada')">Tirada Personalizada</button>
   <button class="menu-item" onclick="irA('arcano-visitante')">El Arcano Visitante</button>
   <button class="menu-item" onclick="irA('ayuda')">Ayuda · Significados</button>
@@ -56,6 +57,7 @@
     <button class="btn btn-outline" onclick="irA('relacion')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>❤ Tirada de la relación</span><span style="font-size:.7rem;opacity:.7">4 cartas</span></button>
     <button class="btn btn-outline" onclick="irA('bats-laboral')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ BATS Laboral</span><span style="font-size:.7rem;opacity:.7">5 cartas en cruz</span></button>
     <button class="btn btn-outline" onclick="irA('aprendizaje')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ El Aprendizaje</span><span style="font-size:.7rem;opacity:.7">6 cartas para integrar</span></button>
+    <button class="btn btn-outline" onclick="irA('oportunidad')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ La Oportunidad</span><span style="font-size:.7rem;opacity:.7">7 cartas</span></button>
     <button class="btn btn-outline" onclick="irA('personalizada')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ Tirada Personalizada</span><span style="font-size:.7rem;opacity:.7">elige cartas y posiciones</span></button>
     <button class="btn btn-outline" onclick="irA('arcano-visitante')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>🔮 El Arcano Visitante</span><span style="font-size:.7rem;opacity:.7">numerología del día</span></button>
     <button class="btn btn-outline" onclick="irA('historial')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>📋 Historial</span><span style="font-size:.7rem;opacity:.7">lecturas guardadas</span></button>
@@ -70,16 +72,20 @@
     <label for="desc-diaria">Descripción (opcional)</label>
     <textarea id="desc-diaria" class="input-desc" maxlength="150" placeholder="¿Qué quieres preguntar hoy?"></textarea>
   </div>
-  <div class="btn-group">
-    <button class="btn btn-gold" onclick="tirarDiaria()">✦ Tirar Cruz Diaria</button>
-    <button class="btn btn-outline btn-sm" onclick="tirarDiariaInv()">Con Invertidas</button>
-    <label class="checkbox-inline"><input type="checkbox" id="diaria-comodin"> Incluir Comodín</label>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="btn-group">
+      <button class="btn btn-gold" onclick="tirarDiaria()">✦ Tirar Cruz Diaria</button>
+    </div>
+    <div class="btn-group">
+      <label class="checkbox-inline"><input type="checkbox" id="diaria-inv"> Con Invertidas</label>
+      <label class="checkbox-inline"><input type="checkbox" id="diaria-comodin"> Incluir Comodín</label>
+    </div>
   </div>
   <div class="ia-panel-flags">
-    <span class="ia-panel-flags-t">Llamadas IA:</span>
+    <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
     <label class="checkbox-inline"><input type="checkbox" id="ia-corta-diaria" onchange="cambiarFlagPanel('diaria','corta',this)"> Texto por carta</label>
     <label class="checkbox-inline"><input type="checkbox" id="ia-larga-diaria" onchange="cambiarFlagPanel('diaria','larga',this)"> Interpretación larga</label>
-    <button class="btn btn-outline btn-sm" onclick="restablecerFlagsPanel('diaria')">Por defecto</button>
   </div>
   <div id="r-diaria"></div>
   <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
@@ -103,16 +109,18 @@
     <label for="desc-rel">Descripción (opcional)</label>
     <textarea id="desc-rel" class="input-desc" maxlength="150" placeholder="Describe el contexto de la relación..."></textarea>
   </div>
-  <div class="form-group">
-    <label><input type="checkbox" id="rel-inv"> Con Invertidas</label>
-    <label><input type="checkbox" id="rel-comodin"> Incluir Comodín</label>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="form-group">
+      <label><input type="checkbox" id="rel-inv"> Con Invertidas</label>
+      <label><input type="checkbox" id="rel-comodin"> Incluir Comodín</label>
+    </div>
+    <div class="btn-group"><button class="btn btn-gold" onclick="tirarRelacion()">✦ Tirar</button></div>
   </div>
-  <div class="btn-group"><button class="btn btn-gold" onclick="tirarRelacion()">✦ Tirar</button></div>
   <div class="ia-panel-flags">
-    <span class="ia-panel-flags-t">Llamadas IA:</span>
+    <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
     <label class="checkbox-inline"><input type="checkbox" id="ia-corta-rel" onchange="cambiarFlagPanel('rel','corta',this)"> Texto por carta</label>
     <label class="checkbox-inline"><input type="checkbox" id="ia-larga-rel" onchange="cambiarFlagPanel('rel','larga',this)"> Interpretación larga</label>
-    <button class="btn btn-outline btn-sm" onclick="restablecerFlagsPanel('rel')">Por defecto</button>
   </div>
   <div id="r-relacion"></div>
   <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
@@ -126,16 +134,20 @@
     <label for="desc-laboral">Descripción (opcional)</label>
     <textarea id="desc-laboral" class="input-desc" maxlength="150" placeholder="Describe tu situación laboral..."></textarea>
   </div>
-  <div class="btn-group">
-    <button class="btn btn-gold" onclick="tirarLaboral()">✦ Tirar BATS Laboral</button>
-    <button class="btn btn-outline btn-sm" onclick="tirarLaboralInv()">Con Invertidas</button>
-    <label class="checkbox-inline"><input type="checkbox" id="laboral-comodin"> Incluir Comodín</label>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="btn-group">
+      <button class="btn btn-gold" onclick="tirarLaboral()">✦ Tirar BATS Laboral</button>
+    </div>
+    <div class="btn-group">
+      <label class="checkbox-inline"><input type="checkbox" id="laboral-inv"> Con Invertidas</label>
+      <label class="checkbox-inline"><input type="checkbox" id="laboral-comodin"> Incluir Comodín</label>
+    </div>
   </div>
   <div class="ia-panel-flags">
-    <span class="ia-panel-flags-t">Llamadas IA:</span>
+    <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
     <label class="checkbox-inline"><input type="checkbox" id="ia-corta-laboral" onchange="cambiarFlagPanel('laboral','corta',this)"> Texto por carta</label>
     <label class="checkbox-inline"><input type="checkbox" id="ia-larga-laboral" onchange="cambiarFlagPanel('laboral','larga',this)"> Interpretación larga</label>
-    <button class="btn btn-outline btn-sm" onclick="restablecerFlagsPanel('laboral')">Por defecto</button>
   </div>
   <div id="r-laboral"></div>
   <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
@@ -163,18 +175,53 @@
       <label for="ap-corte">Corte</label>
     </div>
   </div>
-  <div class="form-group">
-    <label><input type="checkbox" id="aprendizaje-inv"> Con Invertidas</label>
-    <label><input type="checkbox" id="aprendizaje-comodin"> Incluir Comodín</label>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="form-group">
+      <label><input type="checkbox" id="aprendizaje-inv"> Con Invertidas</label>
+      <label><input type="checkbox" id="aprendizaje-comodin"> Incluir Comodín</label>
+    </div>
+    <div class="btn-group"><button class="btn btn-gold" onclick="tirarAprendizaje()">✦ Tirar</button></div>
   </div>
-  <div class="btn-group"><button class="btn btn-gold" onclick="tirarAprendizaje()">✦ Tirar</button></div>
   <div class="ia-panel-flags">
-    <span class="ia-panel-flags-t">Llamadas IA:</span>
+    <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
     <label class="checkbox-inline"><input type="checkbox" id="ia-corta-aprendizaje" onchange="cambiarFlagPanel('aprendizaje','corta',this)"> Texto por carta</label>
     <label class="checkbox-inline"><input type="checkbox" id="ia-larga-aprendizaje" onchange="cambiarFlagPanel('aprendizaje','larga',this)"> Interpretación larga</label>
-    <button class="btn btn-outline btn-sm" onclick="restablecerFlagsPanel('aprendizaje')">Por defecto</button>
   </div>
   <div id="r-aprendizaje"></div>
+  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+</section>
+
+<section id="panel-oportunidad" class="panel">
+  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <h2>La Oportunidad</h2>
+  <p>7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer.</p>
+  <div class="form-group">
+    <label for="tipo-oportunidad">Tipo de oportunidad (opcional)</label>
+    <input type="text" id="tipo-oportunidad" maxlength="100" placeholder="Ej: laboral, amorosa, negocio, encuentro, económica, creativa, personal...">
+  </div>
+  <div class="form-group">
+    <label for="pregunta-oportunidad">Pregunta principal (opcional)</label>
+    <textarea id="pregunta-oportunidad" class="input-desc" maxlength="200" placeholder="¿Cuál es tu pregunta principal sobre esta oportunidad?"></textarea>
+  </div>
+  <div class="form-group">
+    <label for="desc-oportunidad">Descripción (opcional)</label>
+    <textarea id="desc-oportunidad" class="input-desc" maxlength="150" placeholder="Describe brevemente el contexto..."></textarea>
+  </div>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="btn-group">
+      <label class="checkbox-inline"><input type="checkbox" id="oportunidad-inv"> Con Invertidas</label>
+      <label class="checkbox-inline"><input type="checkbox" id="oportunidad-comodin"> Incluir Comodín</label>
+    </div>
+    <div class="btn-group"><button class="btn btn-gold" onclick="tirarOportunidad()">✦ Tirar</button></div>
+  </div>
+  <div class="ia-panel-flags">
+    <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-oportunidad" onchange="cambiarFlagPanel('oportunidad','corta',this)"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-oportunidad" onchange="cambiarFlagPanel('oportunidad','larga',this)"> Interpretación larga</label>
+  </div>
+  <div id="r-oportunidad"></div>
   <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
@@ -214,16 +261,18 @@
     <label for="desc-pers">Descripción (opcional, máximo 200 caracteres)</label>
     <textarea id="desc-pers" class="input-desc" maxlength="200" placeholder="Describe el propósito de la tirada..."></textarea>
   </div>
-  <div class="form-group">
-    <label><input type="checkbox" id="pers-inv"> Incluir invertidas</label>
-    <label><input type="checkbox" id="pers-comodin"> Incluir Comodín</label>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="form-group">
+      <label><input type="checkbox" id="pers-inv"> Incluir invertidas</label>
+      <label><input type="checkbox" id="pers-comodin"> Incluir Comodín</label>
+    </div>
+    <div class="btn-group"><button class="btn btn-gold" onclick="tirarPers()">✦ Tirar</button></div>
   </div>
-  <div class="btn-group"><button class="btn btn-gold" onclick="tirarPers()">✦ Tirar</button></div>
   <div class="ia-panel-flags">
-    <span class="ia-panel-flags-t">Llamadas IA:</span>
+    <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
     <label class="checkbox-inline"><input type="checkbox" id="ia-corta-pers" onchange="cambiarFlagPanel('pers','corta',this)"> Texto por carta</label>
     <label class="checkbox-inline"><input type="checkbox" id="ia-larga-pers" onchange="cambiarFlagPanel('pers','larga',this)"> Interpretación larga</label>
-    <button class="btn btn-outline btn-sm" onclick="restablecerFlagsPanel('pers')">Por defecto</button>
   </div>
   <div id="r-pers"></div>
   <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
@@ -331,12 +380,9 @@
     </div>
     <div id="admin-tab-basico">
       <div class="form-group">
-        <label>Proveedores IA (máx. 5)</label>
-        <p class="subtle" style="text-align:left">El primero es el principal. Si falla, la app pasa al siguiente. En «Nombre del Cloudflare Secret» escribe solo el NOMBRE del secreto (ej: GROQ_API_KEY); el valor de la clave nunca se muestra ni se guarda. Los proveedores por defecto no necesitan nombre: el servidor usa el suyo.</p>
+        <label>Proveedor principal</label>
+        <p class="subtle" style="text-align:left">El primero de la lista es el que se usa siempre. Si falla, la app pasa automáticamente al siguiente. Usa las flechas para cambiar el orden y las casillas para encender o apagar cada proveedor.</p>
         <div id="admin-proveedores"></div>
-        <div style="margin-top:8px">
-          <button class="btn btn-outline btn-sm" onclick="adminTestAll()">Probar todos</button>
-        </div>
       </div>
       <div class="form-group">
         <label for="admin-temp">Creatividad: <span id="admin-temp-val">0.7</span></label>
@@ -385,6 +431,11 @@
         <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('aprendizaje')">Restaurar original</button>
       </div>
       <div class="form-group">
+        <label for="admin-sys-oportunidad">Instrucciones · La Oportunidad</label>
+        <textarea id="admin-sys-oportunidad" class="input-desc" rows="7"></textarea>
+        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('oportunidad')">Restaurar original</button>
+      </div>
+      <div class="form-group">
         <label for="admin-sys-pers">Instrucciones · Tirada Personalizada</label>
         <textarea id="admin-sys-pers" class="input-desc" rows="6"></textarea>
         <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('pers')">Restaurar original</button>
@@ -403,6 +454,10 @@
     <div class="btn-group" style="margin-top:12px">
       <button class="btn btn-gold" onclick="adminGuardar()">Guardar cambios</button>
       <button class="btn btn-outline btn-sm" onclick="adminRestaurarTodo()">Restaurar valores originales</button>
+    </div>
+    <div class="btn-group" style="margin-top:8px">
+      <button class="btn btn-outline btn-sm" onclick="adminExportarConfig()">Exportar configuración cifrada</button>
+      <button class="btn btn-outline btn-sm" onclick="adminImportarConfig()">Importar configuración</button>
     </div>
     <div id="admin-msg" class="subtle" style="text-align:left"></div>
   </div>
@@ -449,11 +504,10 @@
       <label for="cfg-provider">Proveedor</label>
       <select id="cfg-provider" onchange="cambioProveedor()">
         <option value="openai">OpenAI</option>
-        <option value="nvidia">NVIDIA build.nvidia.com</option>
         <option value="groq">Groq</option>
         <option value="openrouter">OpenRouter</option>
         <option value="mistral">Mistral</option>
-        <option value="ollama">Ollama (local)</option>
+        <option value="ollama" disabled hidden>Ollama (local) — desactivado</option>
       </select>
     </div>
     <div class="form-group">
@@ -481,10 +535,21 @@
 
   <div id="vers-app" style="text-align:center;font-size:.7rem;opacity:.6;padding:14px 0 20px"></div>
 
-    <script src="datos_bats.js?v=1.10.1"></script>
-    <script src="quintaesencia_bats.js?v=1.10.1"></script>
-    <script src="ai.js?v=1.10.1"></script>
-    <script src="app.js?v=1.10.1"></script>
+    <script src="datos_bats.js?v=1.12.0"></script>
+    <script src="quintaesencia_bats.js?v=1.12.0"></script>
+    <script src="js/clienteHttp.js?v=1.12.0"></script>
+    <script src="ai.js?v=1.12.0"></script>
+    <script src="js/state.js?v=1.12.0"></script>
+    <script src="js/deck.js?v=1.12.0"></script>
+    <script src="js/numerology.js?v=1.12.0"></script>
+    <script src="js/tts.js?v=1.12.0"></script>
+    <script src="js/crypto-util.js?v=1.12.0"></script>
+    <script src="js/admin.js?v=1.12.0"></script>
+    <script src="js/export-share.js?v=1.12.0"></script>
+    <script src="js/render-cards.js?v=1.12.0"></script>
+    <script src="js/ai-pipeline.js?v=1.12.0"></script>
+    <script src="js/diagnosticoRed.js?v=1.12.0"></script>
+    <script src="app.js?v=1.12.0"></script>
 
 </body>
 </html>

@@ -123,6 +123,8 @@ label{display:block;font-size:.82rem;color:var(--gold);margin-bottom:3px;margin-
 .ext-card .card-name{font-size:.78rem}
 .ext-pos{color:var(--gold);font-size:.7rem;font-weight:600;text-transform:uppercase;margin:4px 0 2px}
 .checkbox-inline{display:inline-block;margin-left:8px;font-size:.82rem;color:var(--text2)}
+.draw-config{background:var(--bg2);border:1px solid var(--bg3);border-radius:var(--radius);padding:12px 14px;margin:10px 0}
+.draw-config-title{font-size:.82rem;font-weight:600;color:var(--gold2);margin-bottom:8px;letter-spacing:.5px}
 .ia-panel-flags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 2px;padding:6px 10px;background:var(--bg3);border-radius:8px;font-size:.8rem;color:var(--text2)}
 .ia-panel-flags-t{font-weight:600;color:var(--gold2)}
 
@@ -250,3 +252,14 @@ label{display:block;font-size:.82rem;color:var(--gold);margin-bottom:3px;margin-
 .voz-bar .voz-mp3:disabled{opacity:.5;cursor:wait}
 .nov-sep{height:1px;background:var(--bg3);margin:12px 0}
 .novedades-texto h4{color:var(--gold);font-size:.95rem;margin-bottom:6px}
+
+.draw-config label,
+.draw-config .checkbox-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.draw-config input[type="checkbox"] {
+    margin: 0;
+}
