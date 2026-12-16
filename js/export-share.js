@@ -36,6 +36,8 @@ function exportarHist(){
   var paquete={format:"bats-paquete",version:2,fecha:new Date().toISOString(),historial:hist,tiradasPersonalizadas:pers};
   var f=new Date(),fn=f.getFullYear()+"-"+z(f.getMonth()+1)+"-"+z(f.getDate());
   downloadBlob(JSON.stringify(paquete,null,2),"bats-paquete-"+fn+".json","application/json");
+  lsSet("bats-ultima-export",new Date().toISOString());
+  if(typeof renderAvisoCopia==="function") renderAvisoCopia();
   toast("Paquete exportado");
 }
 
@@ -58,18 +60,38 @@ function importarHist(){
         var norm=typeof normalizarTiradaPers==="function"?normalizarTiradaPers:function(){return null};
         pers=pers.map(norm).filter(Boolean);
         if(!hist.length&&!pers.length){toast("El archivo no tiene lecturas ni tiradas guardadas válidas",true);return}
-        var msg="¿Importar";
-        if(hist.length) msg+=" "+hist.length+" lectura(s)";
-        if(hist.length&&pers.length) msg+=" y";
-        if(pers.length) msg+=" "+pers.length+" tirada(s) personalizada(s)";
+        var hActual=[];
+        try{hActual=JSON.parse(lsGet("bats-hist")||"[]")}catch(e){}
+        if(!Array.isArray(hActual)) hActual=[];
+        var claveLect=typeof _claveLectura==="function"?_claveLectura:function(){return ""};
+        var idLect=typeof _nuevoIdHist==="function"?_nuevoIdHist:function(){return ""};
+        var vistas={};
+        hActual.forEach(function(r){var k=claveLect(r);if(k)vistas[k]=true});
+        var nuevas=[],repetidas=0;
+        hist.forEach(function(r){
+          var k=claveLect(r);
+          if(k&&vistas[k]){repetidas++;return}
+          vistas[k]=true;
+          var copia=Object.assign({},r);
+          if(!(typeof copia.id==="string"&&copia.id)) copia.id=idLect();
+          nuevas.push(copia);
+        });
+        if(!nuevas.length&&!pers.length&&repetidas){
+          toast("No hay nada nuevo que importar: todo ya está en tus datos.");
+          return;
+        }
+        var partes=[];
+        if(nuevas.length) partes.push(nuevas.length+" lectura(s) nueva(s)");
+        if(pers.length) partes.push(pers.length+" tirada(s) personalizada(s)");
+        var msg="¿Importar "+partes.join(" y ");
+        if(repetidas) msg+=" ("+repetidas+" lectura(s) ya existían y se omiten)";
         msg+="? Se añadirán a tus datos actuales.";
         if(!confirm(msg))return;
-        if(hist.length){
-          var h=JSON.parse(lsGet("bats-hist")||"[]");
-          if(!Array.isArray(h)) h=[];
-          hist.forEach(function(r){h.unshift(r)});
-          if(h.length>100) h=h.slice(0,100);
-          lsSet("bats-hist",JSON.stringify(h));
+        if(nuevas.length){
+          nuevas.forEach(function(r){hActual.unshift(r)});
+          var topeHist=typeof HIST_MAX==="number"?HIST_MAX:100;
+          if(hActual.length>topeHist) hActual=hActual.slice(0,topeHist);
+          lsSet("bats-hist",JSON.stringify(hActual));
         }
         if(pers.length){
           var clave=_clavePersGuardadas();
@@ -87,7 +109,7 @@ function importarHist(){
         cargarHist();
         if(typeof renderTiradasPers==="function") renderTiradasPers();
         var ok=[];
-        if(hist.length) ok.push(hist.length+" lectura(s)");
+        if(nuevas.length) ok.push(nuevas.length+" lectura(s) nueva(s)");
         if(pers.length) ok.push(pers.length+" tirada(s) personalizada(s)");
         toast("✓ Importado: "+ok.join(" y "));
       }catch(e){toast("Archivo inválido",true)}

@@ -1,8 +1,12 @@
 {
-  "ultima": "1.13.0",
-  "titulo": "Novedades v1.13.0",
-  "texto": "<p><strong>Tiradas personalizadas guardadas</strong> — Ahora puedes guardar tus tiradas personalizadas con su título, número de cartas y posiciones, y volver a usarlas cuando quieras. Se guardan en este navegador y entran en el paquete de exportar/importar del Historial.</p>",
+  "ultima": "1.14.0",
+  "titulo": "Novedades v1.14.0",
+  "texto": "<p><strong>Mejoras en el Historial</strong> — Nuevo resumen de práctica con tus tiradas más frecuentes y las cartas que más te salen. También te avisamos cuando conviene exportar una copia y, al importar, las lecturas repetidas ya no se duplican.</p><p><strong>Más seguridad</strong> — La app incorpora un escudo de seguridad del navegador que bloquea scripts no autorizados.</p>",
   "historial": {
+    "1.14.0": {
+      "titulo": "Novedades v1.14.0",
+      "texto": "<p><strong>Mejoras en el Historial</strong> — Nuevo resumen de práctica con tus tiradas más frecuentes y las cartas que más te salen. También te avisamos cuando conviene exportar una copia y, al importar, las lecturas repetidas ya no se duplican.</p><p><strong>Más seguridad</strong> — La app incorpora un escudo de seguridad del navegador que bloquea scripts no autorizados.</p>"
+    },
     "1.13.0": {
       "titulo": "Novedades v1.13.0",
       "texto": "<p><strong>Tiradas personalizadas guardadas</strong> — Ahora puedes guardar tus tiradas personalizadas con su título, número de cartas y posiciones, y volver a usarlas cuando quieras. Se guardan en este navegador y entran en el paquete de exportar/importar del Historial.</p>"
@@ -10,10 +14,6 @@
     "1.12.0": {
       "titulo": "Novedades v1.12.0",
       "texto": "<p><strong>Nueva tirada: La Oportunidad</strong> — 7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer. Puedes añadir el tipo de oportunidad y tu pregunta principal.</p>"
-    },
-    "1.11.5": {
-      "titulo": "Novedades v1.11.5",
-      "texto": "<p><strong>Lectura por voz corregida</strong> — El aviso «no hay voz en español instalada» era falso: en Android la lista de voces puede llegar vacía y la app se bloqueaba esperándola. Ahora se pide la síntesis directamente al motor del dispositivo. En el APK, la voz usa el motor nativo de Android (las mismas voces que el resto de tus aplicaciones).</p>"
     }
   }
 }

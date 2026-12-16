@@ -6,38 +6,39 @@
 <meta name="theme-color" content="#0d0a13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'">
 <title>Business Ashram Tarot System - BATS</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="icono-512.png">
-<link rel="stylesheet" href="style.css?v=1.13.0">
+<link rel="stylesheet" href="style.css?v=1.14.0">
 </head>
 <body>
 
 <header>
-  <button id="btn-menu" onclick="toggleMenu()" aria-label="Menú">☰</button>
+  <button id="btn-menu" data-accion="toggleMenu" aria-label="Menú">☰</button>
   <div style="display:flex;align-items:center;gap:8px">
-    <img id="logo-bats" src="icono-512.png" alt="BATS" style="height:32px;width:32px;border-radius:6px;cursor:pointer" role="button" tabindex="0" onclick="irA('inicio')" onkeydown="if(event.key==='Enter')irA('inicio')" onerror="this.style.display='none'">
+    <img id="logo-bats" src="icono-512.png" alt="BATS" style="height:32px;width:32px;border-radius:6px;cursor:pointer" role="button" tabindex="0" data-ir="inicio">
     <h1>BATS Tarot</h1>
   </div>
   <div style="width:40px"></div>
 </header>
 
-<div id="menu-overlay" onclick="toggleMenu()" role="presentation"></div>
+<div id="menu-overlay" data-accion="toggleMenu" role="presentation"></div>
 <nav id="menu-lateral" role="navigation" aria-label="Menú principal">
   <h2>✦ Business Ashram Tarot System</h2>
-  <button class="menu-item" onclick="irA('inicio')">Inicio</button>
-  <button class="menu-item" onclick="irA('diaria')">Cruz Diaria</button>
-  <button class="menu-item" onclick="irA('relacion')">Tirada de la relación</button>
-  <button class="menu-item" onclick="irA('bats-laboral')">BATS Laboral</button>
-  <button class="menu-item" onclick="irA('aprendizaje')">El Aprendizaje</button>
-  <button class="menu-item" onclick="irA('oportunidad')">La Oportunidad</button>
-  <button class="menu-item" onclick="irA('personalizada')">Tirada Personalizada</button>
-  <button class="menu-item" onclick="irA('arcano-visitante')">El Arcano Visitante</button>
-  <button class="menu-item" onclick="irA('ayuda')">Ayuda · Significados</button>
-  <button class="menu-item" onclick="irA('historial')">Historial</button>
-  <button class="menu-item" onclick="irA('config')">Configuración</button>
-  <button class="menu-item" onclick="irA('que-es-bats')">Qué es BATS</button>
+  <button class="menu-item" data-ir="inicio">Inicio</button>
+  <button class="menu-item" data-ir="diaria">Cruz Diaria</button>
+  <button class="menu-item" data-ir="relacion">Tirada de la relación</button>
+  <button class="menu-item" data-ir="bats-laboral">BATS Laboral</button>
+  <button class="menu-item" data-ir="aprendizaje">El Aprendizaje</button>
+  <button class="menu-item" data-ir="oportunidad">La Oportunidad</button>
+  <button class="menu-item" data-ir="personalizada">Tirada Personalizada</button>
+  <button class="menu-item" data-ir="arcano-visitante">El Arcano Visitante</button>
+  <button class="menu-item" data-ir="ayuda">Ayuda · Significados</button>
+  <button class="menu-item" data-ir="historial">Historial</button>
+  <button class="menu-item" data-ir="config">Configuración</button>
+  <button class="menu-item" data-ir="que-es-bats">Qué es BATS</button>
 </nav>
 
 <section id="panel-inicio" class="panel active">
@@ -46,26 +47,26 @@
   <div class="ai-selector" role="group" aria-label="Modo de interpretación">
     <div class="ai-selector-label">Interpretación de las tiradas</div>
     <div class="ai-opt-row">
-      <button class="ai-opt" data-ai="off" onclick="elegirAIModo('off',this)">Sin IA</button>
-      <button class="ai-opt" data-ai="estandar" onclick="elegirAIModo('estandar',this)">IA BATS</button>
-      <button class="ai-opt" data-ai="propia" onclick="elegirAIModo('propia',this)">Mi IA</button>
+      <button class="ai-opt" data-ai="off" data-accion="elegirAIModo" data-val="off">Sin IA</button>
+      <button class="ai-opt" data-ai="estandar" data-accion="elegirAIModo" data-val="estandar">IA BATS</button>
+      <button class="ai-opt" data-ai="propia" data-accion="elegirAIModo" data-val="propia">Mi IA</button>
     </div>
     <p class="ai-desc" id="ai-desc-inicio">Textos fijos del sistema BATS (sin conexión).</p>
   </div>
   <div class="btn-group mt-16" style="flex-direction:column;align-items:stretch;max-width:400px;margin:16px auto">
-    <button class="btn btn-gold" onclick="irA('diaria')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ Cruz Diaria</span><span style="font-size:.7rem;opacity:.7">5 cartas en cruz</span></button>
-    <button class="btn btn-outline" onclick="irA('relacion')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>❤ Tirada de la relación</span><span style="font-size:.7rem;opacity:.7">4 cartas</span></button>
-    <button class="btn btn-outline" onclick="irA('bats-laboral')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ BATS Laboral</span><span style="font-size:.7rem;opacity:.7">5 cartas en cruz</span></button>
-    <button class="btn btn-outline" onclick="irA('aprendizaje')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ El Aprendizaje</span><span style="font-size:.7rem;opacity:.7">6 cartas para integrar</span></button>
-    <button class="btn btn-outline" onclick="irA('oportunidad')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ La Oportunidad</span><span style="font-size:.7rem;opacity:.7">7 cartas</span></button>
-    <button class="btn btn-outline" onclick="irA('personalizada')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ Tirada Personalizada</span><span style="font-size:.7rem;opacity:.7">elige cartas y posiciones</span></button>
-    <button class="btn btn-outline" onclick="irA('arcano-visitante')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>🔮 El Arcano Visitante</span><span style="font-size:.7rem;opacity:.7">numerología del día</span></button>
-    <button class="btn btn-outline" onclick="irA('historial')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>📋 Historial</span><span style="font-size:.7rem;opacity:.7">lecturas guardadas</span></button>
+    <button class="btn btn-gold" data-ir="diaria" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ Cruz Diaria</span><span style="font-size:.7rem;opacity:.7">5 cartas en cruz</span></button>
+    <button class="btn btn-outline" data-ir="relacion" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>❤ Tirada de la relación</span><span style="font-size:.7rem;opacity:.7">4 cartas</span></button>
+    <button class="btn btn-outline" data-ir="bats-laboral" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ BATS Laboral</span><span style="font-size:.7rem;opacity:.7">5 cartas en cruz</span></button>
+    <button class="btn btn-outline" data-ir="aprendizaje" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ El Aprendizaje</span><span style="font-size:.7rem;opacity:.7">6 cartas para integrar</span></button>
+    <button class="btn btn-outline" data-ir="oportunidad" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ La Oportunidad</span><span style="font-size:.7rem;opacity:.7">7 cartas</span></button>
+    <button class="btn btn-outline" data-ir="personalizada" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ Tirada Personalizada</span><span style="font-size:.7rem;opacity:.7">elige cartas y posiciones</span></button>
+    <button class="btn btn-outline" data-ir="arcano-visitante" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>🔮 El Arcano Visitante</span><span style="font-size:.7rem;opacity:.7">numerología del día</span></button>
+    <button class="btn btn-outline" data-ir="historial" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>📋 Historial</span><span style="font-size:.7rem;opacity:.7">lecturas guardadas</span></button>
   </div>
 </section>
 
 <section id="panel-diaria" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Cruz Diaria</h2>
   <p>Cruz de 5 cartas: energía del día, qué frenar, qué impulsar, ayuda disponible y posible resultado.</p>
   <div class="form-group">
@@ -75,7 +76,7 @@
   <div class="draw-config">
     <div class="draw-config-title">Configura tu tirada</div>
     <div class="btn-group">
-      <button class="btn btn-gold" onclick="tirarDiaria()">✦ Tirar Cruz Diaria</button>
+      <button class="btn btn-gold" data-accion="tirarDiaria">✦ Tirar Cruz Diaria</button>
     </div>
     <div class="btn-group">
       <label class="checkbox-inline"><input type="checkbox" id="diaria-inv"> Con Invertidas</label>
@@ -84,15 +85,15 @@
   </div>
   <div class="ia-panel-flags">
     <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-diaria" onchange="cambiarFlagPanel('diaria','corta',this)"> Texto por carta</label>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-diaria" onchange="cambiarFlagPanel('diaria','larga',this)"> Interpretación larga</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-diaria" data-cambio="cambiarFlagPanel" data-panel="diaria" data-flag="corta"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-diaria" data-cambio="cambiarFlagPanel" data-panel="diaria" data-flag="larga"> Interpretación larga</label>
   </div>
   <div id="r-diaria"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-relacion" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Tirada de la relación</h2>
   <p>4 cartas: energía del momento, energía de cada persona y dirección posible.</p>
   <div class="form-group">
@@ -115,19 +116,19 @@
       <label><input type="checkbox" id="rel-inv"> Con Invertidas</label>
       <label><input type="checkbox" id="rel-comodin"> Incluir Comodín</label>
     </div>
-    <div class="btn-group"><button class="btn btn-gold" onclick="tirarRelacion()">✦ Tirar</button></div>
+    <div class="btn-group"><button class="btn btn-gold" data-accion="tirarRelacion">✦ Tirar</button></div>
   </div>
   <div class="ia-panel-flags">
     <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-rel" onchange="cambiarFlagPanel('rel','corta',this)"> Texto por carta</label>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-rel" onchange="cambiarFlagPanel('rel','larga',this)"> Interpretación larga</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-rel" data-cambio="cambiarFlagPanel" data-panel="rel" data-flag="corta"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-rel" data-cambio="cambiarFlagPanel" data-panel="rel" data-flag="larga"> Interpretación larga</label>
   </div>
   <div id="r-relacion"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-bats-laboral" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>BATS Laboral</h2>
   <p>Cruz de 5 cartas con enfoque laboral: energía del trabajo, qué frenar, qué impulsar, ayuda y resultado.</p>
   <div class="form-group">
@@ -137,7 +138,7 @@
   <div class="draw-config">
     <div class="draw-config-title">Configura tu tirada</div>
     <div class="btn-group">
-      <button class="btn btn-gold" onclick="tirarLaboral()">✦ Tirar BATS Laboral</button>
+      <button class="btn btn-gold" data-accion="tirarLaboral">✦ Tirar BATS Laboral</button>
     </div>
     <div class="btn-group">
       <label class="checkbox-inline"><input type="checkbox" id="laboral-inv"> Con Invertidas</label>
@@ -146,15 +147,15 @@
   </div>
   <div class="ia-panel-flags">
     <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-laboral" onchange="cambiarFlagPanel('laboral','corta',this)"> Texto por carta</label>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-laboral" onchange="cambiarFlagPanel('laboral','larga',this)"> Interpretación larga</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-laboral" data-cambio="cambiarFlagPanel" data-panel="laboral" data-flag="corta"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-laboral" data-cambio="cambiarFlagPanel" data-panel="laboral" data-flag="larga"> Interpretación larga</label>
   </div>
   <div id="r-laboral"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-aprendizaje" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>El Aprendizaje</h2>
   <p>6 cartas para comprender e integrar una experiencia.</p>
   <div class="form-group">
@@ -181,19 +182,19 @@
       <label><input type="checkbox" id="aprendizaje-inv"> Con Invertidas</label>
       <label><input type="checkbox" id="aprendizaje-comodin"> Incluir Comodín</label>
     </div>
-    <div class="btn-group"><button class="btn btn-gold" onclick="tirarAprendizaje()">✦ Tirar</button></div>
+    <div class="btn-group"><button class="btn btn-gold" data-accion="tirarAprendizaje">✦ Tirar</button></div>
   </div>
   <div class="ia-panel-flags">
     <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-aprendizaje" onchange="cambiarFlagPanel('aprendizaje','corta',this)"> Texto por carta</label>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-aprendizaje" onchange="cambiarFlagPanel('aprendizaje','larga',this)"> Interpretación larga</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-aprendizaje" data-cambio="cambiarFlagPanel" data-panel="aprendizaje" data-flag="corta"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-aprendizaje" data-cambio="cambiarFlagPanel" data-panel="aprendizaje" data-flag="larga"> Interpretación larga</label>
   </div>
   <div id="r-aprendizaje"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-oportunidad" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>La Oportunidad</h2>
   <p>7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer.</p>
   <div class="form-group">
@@ -214,19 +215,19 @@
       <label class="checkbox-inline"><input type="checkbox" id="oportunidad-inv"> Con Invertidas</label>
       <label class="checkbox-inline"><input type="checkbox" id="oportunidad-comodin"> Incluir Comodín</label>
     </div>
-    <div class="btn-group"><button class="btn btn-gold" onclick="tirarOportunidad()">✦ Tirar</button></div>
+    <div class="btn-group"><button class="btn btn-gold" data-accion="tirarOportunidad">✦ Tirar</button></div>
   </div>
   <div class="ia-panel-flags">
     <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-oportunidad" onchange="cambiarFlagPanel('oportunidad','corta',this)"> Texto por carta</label>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-oportunidad" onchange="cambiarFlagPanel('oportunidad','larga',this)"> Interpretación larga</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-oportunidad" data-cambio="cambiarFlagPanel" data-panel="oportunidad" data-flag="corta"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-oportunidad" data-cambio="cambiarFlagPanel" data-panel="oportunidad" data-flag="larga"> Interpretación larga</label>
   </div>
   <div id="r-oportunidad"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-personalizada" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Tirada Personalizada</h2>
   <p>Define tu propia tirada.</p>
   <div class="form-group">
@@ -235,7 +236,7 @@
   </div>
   <div class="form-group">
     <label for="pers-cant">¿Cuántas cartas?</label>
-    <select id="pers-cant" onchange="actPos()">
+    <select id="pers-cant" data-cambio="actPos">
       <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option>
       <option value="4">4</option><option value="5">5</option><option value="6">6</option>
       <option value="7">7</option><option value="8">8</option><option value="9">9</option>
@@ -267,7 +268,7 @@
       <label><input type="checkbox" id="pers-inv"> Incluir invertidas</label>
       <label><input type="checkbox" id="pers-comodin"> Incluir Comodín</label>
     </div>
-    <div class="btn-group"><button class="btn btn-gold" onclick="tirarPers()">✦ Tirar</button><button class="btn btn-outline" onclick="guardarTiradaPers()">Guardar tirada</button></div>
+    <div class="btn-group"><button class="btn btn-gold" data-accion="tirarPers">✦ Tirar</button><button class="btn btn-outline" data-accion="guardarTiradaPers">Guardar tirada</button></div>
   </div>
   <div class="form-group">
     <label>Mis tiradas guardadas</label>
@@ -276,15 +277,15 @@
   </div>
   <div class="ia-panel-flags">
     <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-pers" onchange="cambiarFlagPanel('pers','corta',this)"> Texto por carta</label>
-    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-pers" onchange="cambiarFlagPanel('pers','larga',this)"> Interpretación larga</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-pers" data-cambio="cambiarFlagPanel" data-panel="pers" data-flag="corta"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-pers" data-cambio="cambiarFlagPanel" data-panel="pers" data-flag="larga"> Interpretación larga</label>
   </div>
   <div id="r-pers"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-arcano-visitante" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>El Arcano Visitante</h2>
   <p>Un arcano determinista basado en numerología: suma de tu fecha de nacimiento, el día de hoy y tu nombre.</p>
   <div class="form-group">
@@ -296,37 +297,38 @@
     <input type="text" id="av-nombre" placeholder="Tu nombre completo">
   </div>
   <div class="av-disclaimer" id="av-disclaimer">El tarot no predice el futuro. Muestra patrones. La decisión siempre es tuya.</div>
-  <div class="btn-group"><button class="btn btn-gold" onclick="tirarVisitante()">✦ Consultar Arcano del Día</button></div>
+  <div class="btn-group"><button class="btn btn-gold" data-accion="tirarVisitante">✦ Consultar Arcano del Día</button></div>
   <div id="r-arcano-visitante"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-ayuda" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Significados</h2>
   <p>Busca por nombre, palabra clave o arcano.</p>
-  <input type="text" id="ayuda-q" placeholder="Ej: El Mago, Copas, cambio..." oninput="buscarAyuda()" aria-label="Buscar carta">
-  <div class="btn-group"><button class="btn btn-outline btn-sm" onclick="document.getElementById('ayuda-q').value='';buscarAyuda()">Mostrar todas</button></div>
+  <input type="text" id="ayuda-q" placeholder="Ej: El Mago, Copas, cambio..." data-input="buscarAyuda" aria-label="Buscar carta">
+  <div class="btn-group"><button class="btn btn-outline btn-sm" data-accion="limpiarAyuda">Mostrar todas</button></div>
   <div id="r-ayuda"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-historial" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Historial</h2>
   <p>Lecturas guardadas.</p>
   <div class="priv-notice">Las lecturas y las tiradas personalizadas guardadas se guardan solo en este navegador y no se sincronizan. Para conservarlas o trasladarlas a otro dispositivo, usa Exportar.</div>
   <div class="btn-group">
-    <button class="btn btn-outline btn-sm" onclick="exportarHist()">Exportar</button>
-    <button class="btn btn-outline btn-sm" onclick="importarHist()">Importar</button>
-    <button class="btn btn-danger btn-sm" onclick="limpiarHist()">Limpiar Historial</button>
+    <button class="btn btn-outline btn-sm" data-accion="exportarHist">Exportar</button>
+    <button class="btn btn-outline btn-sm" data-accion="importarHist">Importar</button>
+    <button class="btn btn-danger btn-sm" data-accion="limpiarHist">Limpiar Historial</button>
   </div>
+  <div id="hist-aviso-copia"></div>
   <div id="r-historial"></div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-que-es-bats" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Qué es BATS</h2>
   <div class="que-es-content">
     <div class="qe-block">
@@ -357,11 +359,11 @@
       <p>Correo: businessashram@gmail.com</p>
     </div>
   </div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
 <section id="panel-config" class="panel">
-  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Configuración</h2>
   <div id="admin-box" class="ai-cfg-box" style="display:none;border-color:var(--gold)">
     <h4>🔑 Panel de administración</h4>
@@ -371,7 +373,7 @@
       <input type="password" id="admin-pass" placeholder="Contraseña" autocomplete="off">
     </div>
     <div class="btn-group">
-      <button class="btn btn-gold" onclick="adminDesbloquear()">Entrar</button>
+      <button class="btn btn-gold" data-accion="adminDesbloquear">Entrar</button>
     </div>
     <div id="admin-error" class="subtle" style="text-align:left"></div>
   </div>
@@ -379,9 +381,9 @@
     <h4>🔑 Panel de administración IA</h4>
     <p class="subtle" style="text-align:left">Los cambios se aplican para todas las tiradas de todos los usuarios. Pulsa «Guardar cambios» al terminar.</p>
     <div class="btn-group" style="justify-content:flex-start">
-      <button class="btn btn-outline btn-sm active" id="admin-tab-btn-basico" onclick="adminTab('basico')">Básico</button>
-      <button class="btn btn-outline btn-sm" id="admin-tab-btn-avanzado" onclick="adminTab('avanzado')">Avanzado</button>
-      <button class="btn btn-danger btn-sm" onclick="adminCerrar()">Cerrar sesión</button>
+      <button class="btn btn-outline btn-sm active" id="admin-tab-btn-basico" data-accion="adminTab" data-val="basico">Básico</button>
+      <button class="btn btn-outline btn-sm" id="admin-tab-btn-avanzado" data-accion="adminTab" data-val="avanzado">Avanzado</button>
+      <button class="btn btn-danger btn-sm" data-accion="adminCerrar">Cerrar sesión</button>
     </div>
     <div id="admin-tab-basico">
       <div class="form-group">
@@ -391,7 +393,7 @@
       </div>
       <div class="form-group">
         <label for="admin-temp">Creatividad: <span id="admin-temp-val">0.7</span></label>
-        <input type="range" id="admin-temp" min="0" max="1.5" step="0.1" value="0.7" oninput="adminTempVal()" style="width:100%;padding:0;border:none">
+        <input type="range" id="admin-temp" min="0" max="1.5" step="0.1" value="0.7" data-input="adminTempVal" style="width:100%;padding:0;border:none">
         <div style="display:flex;justify-content:space-between" class="subtle"><span>Menos creativa</span><span>Más creativa</span></div>
       </div>
       <div class="form-group">
@@ -418,62 +420,62 @@
       <div class="form-group">
         <label for="admin-sys-diaria">Instrucciones · Cruz Diaria</label>
         <textarea id="admin-sys-diaria" class="input-desc" rows="6"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('diaria')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="diaria">Restaurar original</button>
       </div>
       <div class="form-group">
         <label for="admin-sys-rel">Instrucciones · Tirada de la relación</label>
         <textarea id="admin-sys-rel" class="input-desc" rows="6"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('rel')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="rel">Restaurar original</button>
       </div>
       <div class="form-group">
         <label for="admin-sys-laboral">Instrucciones · BATS Laboral</label>
         <textarea id="admin-sys-laboral" class="input-desc" rows="6"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('laboral')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="laboral">Restaurar original</button>
       </div>
       <div class="form-group">
         <label for="admin-sys-aprendizaje">Instrucciones · El Aprendizaje</label>
         <textarea id="admin-sys-aprendizaje" class="input-desc" rows="7"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('aprendizaje')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="aprendizaje">Restaurar original</button>
       </div>
       <div class="form-group">
         <label for="admin-sys-oportunidad">Instrucciones · La Oportunidad</label>
         <textarea id="admin-sys-oportunidad" class="input-desc" rows="7"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('oportunidad')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="oportunidad">Restaurar original</button>
       </div>
       <div class="form-group">
         <label for="admin-sys-pers">Instrucciones · Tirada Personalizada</label>
         <textarea id="admin-sys-pers" class="input-desc" rows="6"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('pers')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="pers">Restaurar original</button>
       </div>
       <div class="form-group">
         <label for="admin-sys-av">Instrucciones · El Arcano Visitante</label>
         <textarea id="admin-sys-av" class="input-desc" rows="6"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('av')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="av">Restaurar original</button>
       </div>
       <div class="form-group">
         <label for="admin-sys-larga">Instrucciones · Interpretación larga</label>
         <textarea id="admin-sys-larga" class="input-desc" rows="8"></textarea>
-        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('larga')">Restaurar original</button>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="larga">Restaurar original</button>
       </div>
     </div>
     <div class="btn-group" style="margin-top:12px">
-      <button class="btn btn-gold" onclick="adminGuardar()">Guardar cambios</button>
-      <button class="btn btn-outline btn-sm" onclick="adminRestaurarTodo()">Restaurar valores originales</button>
+      <button class="btn btn-gold" data-accion="adminGuardar">Guardar cambios</button>
+      <button class="btn btn-outline btn-sm" data-accion="adminRestaurarTodo">Restaurar valores originales</button>
     </div>
     <div class="btn-group" style="margin-top:8px">
-      <button class="btn btn-outline btn-sm" onclick="adminExportarConfig()">Exportar configuración cifrada</button>
-      <button class="btn btn-outline btn-sm" onclick="adminImportarConfig()">Importar configuración</button>
+      <button class="btn btn-outline btn-sm" data-accion="adminExportarConfig">Exportar configuración cifrada</button>
+      <button class="btn btn-outline btn-sm" data-accion="adminImportarConfig">Importar configuración</button>
     </div>
     <div id="admin-msg" class="subtle" style="text-align:left"></div>
   </div>
   <div class="form-group">
     <label>Interpretación de las tiradas</label>
     <div class="radio-group" id="cfg-ai-mode">
-      <input type="radio" name="cfg-ai-mode-r" id="cfg-off" value="off" onclick="setAIMode('off');actualizarUI_AI()">
+      <input type="radio" name="cfg-ai-mode-r" id="cfg-off" value="off" data-accion="setModoIA" data-val="off">
       <label for="cfg-off">Sin IA (textos BATS)</label>
-      <input type="radio" name="cfg-ai-mode-r" id="cfg-estandar" value="estandar" onclick="setAIMode('estandar');actualizarUI_AI()">
+      <input type="radio" name="cfg-ai-mode-r" id="cfg-estandar" value="estandar" data-accion="setModoIA" data-val="estandar">
       <label for="cfg-estandar">IA BATS</label>
-      <input type="radio" name="cfg-ai-mode-r" id="cfg-propia" value="propia" onclick="setAIMode('propia');actualizarUI_AI()">
+      <input type="radio" name="cfg-ai-mode-r" id="cfg-propia" value="propia" data-accion="setModoIA" data-val="propia">
       <label for="cfg-propia">Mi propia IA</label>
     </div>
   </div>
@@ -493,21 +495,21 @@
       <textarea id="cfg-interp-enfoque" class="input-desc" maxlength="200" placeholder="Ej.: céntrate en el ámbito laboral, o en qué debería soltar..."></textarea>
     </div>
     <div class="btn-group">
-      <button class="btn btn-outline btn-sm" onclick="guardarAILong()">Guardar interpretación</button>
+      <button class="btn btn-outline btn-sm" data-accion="guardarAILong">Guardar interpretación</button>
     </div>
   </div>
   <div id="cfg-estandar-box" class="ai-cfg-box" style="display:none">
     <h4>IA BATS estándar</h4>
     <p class="subtle" style="text-align:left">Las interpretaciones se generan automáticamente con IA BATS. No necesitas configurar nada.</p>
     <div class="btn-group">
-      <button class="btn btn-outline btn-sm" id="cfg-probar-est" onclick="probarConexionIA(this)">Probar conexión</button>
+      <button class="btn btn-outline btn-sm" id="cfg-probar-est" data-accion="probarConexionIA">Probar conexión</button>
     </div>
   </div>
   <div id="cfg-propia-box" class="ai-cfg-box" style="display:none">
     <h4>Mi propia IA (compatible con OpenAI)</h4>
     <div class="form-group">
       <label for="cfg-provider">Proveedor</label>
-      <select id="cfg-provider" onchange="cambioProveedor()">
+      <select id="cfg-provider" data-cambio="cambioProveedor">
         <option value="openai">OpenAI</option>
         <option value="groq">Groq</option>
         <option value="openrouter">OpenRouter</option>
@@ -529,32 +531,32 @@
       <div id="cfg-key-status"></div>
     </div>
     <div class="btn-group">
-      <button class="btn btn-outline btn-sm" onclick="guardarAIPropia()">Guardar</button>
-      <button class="btn btn-outline btn-sm" id="cfg-probar" onclick="probarConexionIA(this)">Probar conexión</button>
-      <button class="btn btn-danger btn-sm" onclick="borrarAIPropia()">Eliminar clave</button>
+      <button class="btn btn-outline btn-sm" data-accion="guardarAIPropia">Guardar</button>
+      <button class="btn btn-outline btn-sm" id="cfg-probar" data-accion="probarConexionIA">Probar conexión</button>
+      <button class="btn btn-danger btn-sm" data-accion="borrarAIPropia">Eliminar clave</button>
     </div>
     <p class="subtle" style="text-align:left">Tu clave se guarda ofuscada solo en este navegador, nunca se muestra y va directamente al proveedor que elijas.</p>
   </div>
-  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
   <div id="vers-app" style="text-align:center;font-size:.7rem;opacity:.6;padding:14px 0 20px"></div>
 
-    <script src="datos_bats.js?v=1.13.0"></script>
-    <script src="quintaesencia_bats.js?v=1.13.0"></script>
-    <script src="js/clienteHttp.js?v=1.13.0"></script>
-    <script src="ai.js?v=1.13.0"></script>
-    <script src="js/state.js?v=1.13.0"></script>
-    <script src="js/deck.js?v=1.13.0"></script>
-    <script src="js/numerology.js?v=1.13.0"></script>
-    <script src="js/tts.js?v=1.13.0"></script>
-    <script src="js/crypto-util.js?v=1.13.0"></script>
-    <script src="js/admin.js?v=1.13.0"></script>
-    <script src="js/export-share.js?v=1.13.0"></script>
-    <script src="js/render-cards.js?v=1.13.0"></script>
-    <script src="js/ai-pipeline.js?v=1.13.0"></script>
-    <script src="js/diagnosticoRed.js?v=1.13.0"></script>
-    <script src="app.js?v=1.13.0"></script>
+    <script src="datos_bats.js?v=1.14.0"></script>
+    <script src="quintaesencia_bats.js?v=1.14.0"></script>
+    <script src="js/clienteHttp.js?v=1.14.0"></script>
+    <script src="ai.js?v=1.14.0"></script>
+    <script src="js/state.js?v=1.14.0"></script>
+    <script src="js/deck.js?v=1.14.0"></script>
+    <script src="js/numerology.js?v=1.14.0"></script>
+    <script src="js/tts.js?v=1.14.0"></script>
+    <script src="js/crypto-util.js?v=1.14.0"></script>
+    <script src="js/admin.js?v=1.14.0"></script>
+    <script src="js/export-share.js?v=1.14.0"></script>
+    <script src="js/render-cards.js?v=1.14.0"></script>
+    <script src="js/ai-pipeline.js?v=1.14.0"></script>
+    <script src="js/diagnosticoRed.js?v=1.14.0"></script>
+    <script src="app.js?v=1.14.0"></script>
 
 </body>
 </html>
