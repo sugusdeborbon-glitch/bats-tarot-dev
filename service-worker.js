@@ -1,4 +1,4 @@
-var CACHE = "bats-1.12.0";
+var CACHE = "bats-1.13.0";
 var STATIC_CACHE = CACHE + "-static";
 var IMG_CACHE = CACHE + "-img";
 

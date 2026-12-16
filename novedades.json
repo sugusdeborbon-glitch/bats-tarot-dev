@@ -1,8 +1,12 @@
 {
-  "ultima": "1.12.0",
-  "titulo": "Novedades v1.12.0",
-  "texto": "<p><strong>Nueva tirada: La Oportunidad</strong> — 7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer. Puedes añadir el tipo de oportunidad y tu pregunta principal.</p>",
+  "ultima": "1.13.0",
+  "titulo": "Novedades v1.13.0",
+  "texto": "<p><strong>Tiradas personalizadas guardadas</strong> — Ahora puedes guardar tus tiradas personalizadas con su título, número de cartas y posiciones, y volver a usarlas cuando quieras. Se guardan en este navegador y entran en el paquete de exportar/importar del Historial.</p>",
   "historial": {
+    "1.13.0": {
+      "titulo": "Novedades v1.13.0",
+      "texto": "<p><strong>Tiradas personalizadas guardadas</strong> — Ahora puedes guardar tus tiradas personalizadas con su título, número de cartas y posiciones, y volver a usarlas cuando quieras. Se guardan en este navegador y entran en el paquete de exportar/importar del Historial.</p>"
+    },
     "1.12.0": {
       "titulo": "Novedades v1.12.0",
       "texto": "<p><strong>Nueva tirada: La Oportunidad</strong> — 7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer. Puedes añadir el tipo de oportunidad y tu pregunta principal.</p>"
