@@ -13,8 +13,7 @@ var AI_WORKER_TOKEN="cc983d628f91dd472207d8b210489722e6d6";
 
 var AI_PROVIDERS=[
   {id:"openai",nombre:"OpenAI",base:"https://api.openai.com/v1",modelo:"gpt-4o-mini"},
-  {id:"groq",nombre:"Groq",base:"https://api.groq.com/openai/v1",modelo:"llama-3.3-70b-versatile"},
-  {id:"nvidia",nombre:"NVIDIA build.nvidia.com",base:"https://integrate.api.nvidia.com/v1",modelo:"meta/llama-3.1-8b-instruct"},
+  {id:"groq",nombre:"Groq",base:"https://api.groq.com/openai/v1",modelo:"openai/gpt-oss-120b"},
   {id:"openrouter",nombre:"OpenRouter",base:"https://openrouter.ai/api/v1",modelo:"deepseek/deepseek-chat"},
   {id:"mistral",nombre:"Mistral",base:"https://api.mistral.ai/v1",modelo:"mistral-small-latest"},
   {id:"ollama",nombre:"Ollama (local)",base:"http://localhost:11434/v1",modelo:"llama3"}
@@ -162,11 +161,33 @@ function cargarPanelConfig(){
   cargarAIInterpretacion();
 }
 
+/* Contrato temporal del lado cliente (D-T2, Fase 0.5 de la nueva dirección).
+ *
+ * Estos dos valores NO son el presupuesto de los proveedores: ese lo posee el
+ * Worker y vive en js/ai/contrato-temporal.js (CONTRATO.corta.frontendMs=60000,
+ * CONTRATO.larga.frontendMs=90000). Este es el tope de red del NAVEGADOR.
+ *
+ * La relación que importa es una INVARIANTE, y por eso el cliente espera MÁS
+ * que el presupuesto del Worker:
+ *
+ *   tope del cliente (60/90 s)  >  presupuesto del Worker (50/75 s)
+ *
+ * Si el cliente abortara antes, el usuario vería un error de red opaco en lugar
+ * del error estructurado que el Worker ya sabe explicar ("sin presupuesto",
+ * "todos los proveedores fallaron"). El margen es de 10 s en corta y 15 s en
+ * larga.
+ *
+ * ESTOS NÚMEROS DEBEN COINCIDIR CON CONTRATO[tipo].frontendMs. La coincidencia
+ * está verificada mecánicamente por tests/contrato-temporal-coherencia.test.js:
+ * si se cambia un lado y no el otro, la suite falla.
+ */
+var BATS_AI_TEMPORAL={corta:60000,larga:90000};
+
 function llamarIA(payload,tipo){
   var mode=getAIMode();
   var esMensajes=Array.isArray(payload);
   var body=esMensajes?{messages:payload,tipo:tipo||""}:{tipo:tipo||"",user:payload.user};
-  var timeoutMs=(tipo==="larga")?90000:60000;
+  var timeoutMs=(tipo==="larga")?BATS_AI_TEMPORAL.larga:BATS_AI_TEMPORAL.corta;
   if(mode==="estandar"){
     var url=getWorkerURL();
     if(!url||!/^https:\/\//i.test(url)) return Promise.reject(new Error("URL del Worker de IA inv\u00e1lida o vac\u00eda. Rev\u00edsala en Configuraci\u00f3n."));
@@ -268,6 +289,8 @@ function construirUserContent(cartas,ctx){
   if(ctx.p1) lines.push("Persona 1: "+ctx.p1);
   if(ctx.p2) lines.push("Persona 2: "+ctx.p2);
   if(ctx.tipoRel) lines.push("Tipo de relaci\u00f3n: "+ctx.tipoRel);
+  if(ctx.tipoOportunidad) lines.push("Tipo de oportunidad: "+ctx.tipoOportunidad);
+  if(ctx.pregunta) lines.push("Pregunta principal: "+ctx.pregunta);
   if(ctx.accion) lines.push("Acci\u00f3n recomendada (contexto del consultante): "+ctx.accion);
   if(ctx.anotaciones) lines.push("Anotaciones: "+ctx.anotaciones);
   if(ctx.observado) lines.push("Lo observado: "+ctx.observado);
@@ -419,6 +442,8 @@ function construirUserContentLargo(cartas,ctx){
   if(ctx.p1) lines.push("Persona 1: "+ctx.p1);
   if(ctx.p2) lines.push("Persona 2: "+ctx.p2);
   if(ctx.tipoRel) lines.push("Tipo de relaci\u00f3n: "+ctx.tipoRel);
+  if(ctx.tipoOportunidad) lines.push("Tipo de oportunidad: "+ctx.tipoOportunidad);
+  if(ctx.pregunta) lines.push("Pregunta principal: "+ctx.pregunta);
   if(ctx.numero) lines.push("Arcano n\u00famero: "+ctx.numero);
 
   var ci=null;
@@ -563,17 +588,29 @@ function setFlagPanel(panelId,corta,larga){
 function adminGetToken(){try{return sessionStorage.getItem(STORE_PFX+"bats-admin-token")}catch(e){return null}}
 function adminSetToken(t){try{sessionStorage.setItem(STORE_PFX+"bats-admin-token",t)}catch(e){}}
 function adminClearToken(){try{sessionStorage.removeItem(STORE_PFX+"bats-admin-token")}catch(e){}}
-function adminFetch(method,token,cfg){
+function adminFetch(method,token,cfg,opts){
   var url=getWorkerURL()+"/api/config";
+  if(opts&&opts.reset) url+="?reset=true";
   var headers={"Content-Type":"application/json","X-Admin-Token":token};
   var http=(window.BATS&&BATS.http)?BATS.http:null;
   var p;
   if(http){
     if(method==="GET"){
       p=http.get(url,{headers:headers,timeoutMs:15000});
-    } else {
+    } else if(method==="PUT" && typeof http.put==="function"){
+      /* El Worker de /api/config solo acepta GET y PUT: enviar POST devolvia
+         405 "Método no permitido" y hacia imposible guardar la configuracion.
+         Si `put` no existiera (clienteHttp.js antiguo en cache), se cae a la
+         rama `fetch` de abajo en lugar de degradar a POST. */
+      p=http.put(url,cfg||{},{headers:headers,timeoutMs:15000});
+    } else if(method!=="PUT"){
       p=http.post(url,cfg||{},{headers:headers,timeoutMs:15000});
+    } else {
+      p=null;
     }
+  }
+  if(p){
+    /* continua con la normalizacion de respuesta */
   } else {
     p=fetch(url,{
       method:method,
@@ -594,4 +631,4 @@ function adminFetch(method,token,cfg){
   });
 }
 function adminGetConfig(token){return adminFetch("GET",token)}
-function adminSaveConfig(token,cfg){return adminFetch("PUT",token,cfg)}
+function adminSaveConfig(token,cfg,opts){return adminFetch("PUT",token,cfg,opts)}

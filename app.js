@@ -119,10 +119,13 @@ function guardarHist(tipo,cartas,descripcion,titulo){
   var h=JSON.parse(lsGet("bats-hist")||"[]");
   var sit=document.getElementById('situacion-'+window._lastPanel)?.value||'';
   var acc=document.getElementById('accion-'+window._lastPanel)?.value||'';
-  var tipo_rel=document.getElementById('tipo-'+window._lastPanel)?.value||'';
+  var esOport=window._lastPanel==="oportunidad";
+  var tipo_rel=esOport?'':(document.getElementById('tipo-'+window._lastPanel)?.value||'');
+  var tipo_oportunidad=esOport?(document.getElementById('tipo-oportunidad')?.value||''):'';
+  var pregunta=esOport?(document.getElementById('pregunta-oportunidad')?.value||''):'';
   var anot=document.getElementById('anotaciones-'+window._lastPanel)?.value||'';
   var obs=document.getElementById('observado-'+window._lastPanel)?.value||'';
-  h.unshift({fecha:new Date().toISOString(),tipo:tipo,descripcion:descripcion||"",titulo:titulo||"",situacion:sit,accion:acc,tipo_rel:tipo_rel,anotaciones:anot,observado:obs,_interp:cartas._interp||"",_ia:cartas._ia||"",_qtext:cartas._qtext||"",cartas:cartas.map(function(it){
+  h.unshift({fecha:new Date().toISOString(),tipo:tipo,descripcion:descripcion||"",titulo:titulo||"",situacion:sit,accion:acc,tipo_rel:tipo_rel,tipo_oportunidad:tipo_oportunidad,pregunta:pregunta,anotaciones:anot,observado:obs,_interp:cartas._interp||"",_ia:cartas._ia||"",_qtext:cartas._qtext||"",cartas:cartas.map(function(it){
     var obj={nombre:it.carta.nombre,img:it.carta.img,valor:it.carta.valor,tipo:it.carta.tipo,nucleo:it.carta.nucleo,letras:it.carta.letras,invertida:it.invertida,posicion:it.posicion,texto:it.texto||txt(it.carta,it.invertida)};
     if(esComodin(it.carta)){
       obj.comodin=true;obj.comodinInvertido=it.comodinInvertido;obj.comodinEstado=it.comodinEstado;
@@ -155,7 +158,7 @@ function cargarHist(){
   controls.appendChild(srow);
   var frow=document.createElement("div");frow.className="hist-filters-row";
   var sel=document.createElement("select");sel.id="hist-tipo";
-  ["","Cruz Diaria","Tirada de la relación","BATS Laboral","El Aprendizaje","Tirada Personalizada","El Arcano Visitante"].forEach(function(v){
+  ["","Cruz Diaria","Tirada de la relación","BATS Laboral","El Aprendizaje","La Oportunidad","Tirada Personalizada","El Arcano Visitante"].forEach(function(v){
     var o=document.createElement("option");o.value=v;o.textContent=v||"Todos los tipos";sel.appendChild(o);
   });
   frow.appendChild(sel);
@@ -208,7 +211,7 @@ function buscarHist(){
       if(hasta && d>new Date(hasta+'T23:59:59')) return false;
     }
     if(q){
-      var text=(hr.titulo||hr.tipo+" "+hr.descripcion+" "+hr.resumen+" "+(hr.situacion||"")+" "+(hr.accion||"")+" "+(hr.tipo_rel||"")+" "+(hr.anotaciones||"")+" "+(hr.observado||"")).toLowerCase();
+      var text=(hr.titulo||hr.tipo+" "+hr.descripcion+" "+hr.resumen+" "+(hr.situacion||"")+" "+(hr.accion||"")+" "+(hr.tipo_rel||"")+" "+(hr.tipo_oportunidad||"")+" "+(hr.pregunta||"")+" "+(hr.anotaciones||"")+" "+(hr.observado||"")).toLowerCase();
       var d2=new Date(hr.fecha),fs=d2.toLocaleDateString("es-ES",{year:"numeric",month:"short",day:"numeric"});
       return text.indexOf(q)>=0||fs.indexOf(q)>=0;
     }
@@ -237,6 +240,8 @@ function verHist(i){
   var fp=document.createElement("p");fp.style.cssText="color:var(--text-muted);margin-bottom:8px;font-size:.85rem";fp.textContent=fs;box.appendChild(fp);
   if(hr.descripcion){var dp=document.createElement("p");dp.style.cssText="font-style:italic;color:var(--text-muted);margin-bottom:8px;font-size:.9rem";dp.textContent=(hr.titulo?hr.tipo+": ":"")+hr.descripcion;box.appendChild(dp);}
   if(hr.tipo_rel){var tp=document.createElement("p");tp.style.cssText="font-style:italic;color:var(--text-muted);margin-bottom:8px;font-size:.9rem";var st=document.createElement("strong");st.textContent="Tipo de relaci\u00f3n: ";tp.appendChild(st);tp.appendChild(document.createTextNode(hr.tipo_rel));box.appendChild(tp);}
+  if(hr.tipo_oportunidad){var top=document.createElement("p");top.style.cssText="font-style:italic;color:var(--text-muted);margin-bottom:8px;font-size:.9rem";var stt=document.createElement("strong");stt.textContent="Tipo de oportunidad: ";top.appendChild(stt);top.appendChild(document.createTextNode(hr.tipo_oportunidad));box.appendChild(top);}
+  if(hr.pregunta){var pqp=document.createElement("p");pqp.style.cssText="font-style:italic;color:var(--text-muted);margin-bottom:8px;font-size:.9rem";var stp=document.createElement("strong");stp.textContent="Pregunta principal: ";pqp.appendChild(stp);pqp.appendChild(document.createTextNode(hr.pregunta));box.appendChild(pqp);}
   if(hr.situacion){var sp=document.createElement("p");sp.style.cssText="font-style:italic;color:var(--text-muted);margin-bottom:8px;font-size:.9rem";var st=document.createElement("strong");st.textContent="Situaci\u00f3n: ";sp.appendChild(st);sp.appendChild(document.createTextNode(hr.situacion));box.appendChild(sp);}
   if(hr.accion){var ap=document.createElement("p");ap.style.cssText="font-style:italic;color:var(--text-muted);margin-bottom:8px;font-size:.9rem";var st=document.createElement("strong");st.textContent="Acci\u00f3n: ";ap.appendChild(st);ap.appendChild(document.createTextNode(hr.accion));box.appendChild(ap);}
   if(hr.cartas[0]&&hr.cartas[0].posicion){
@@ -352,7 +357,7 @@ function _mkTxt(s){return document.createTextNode(s==null?"":s);}
 function _mkOpt(val,txt,selected){var o=document.createElement("option");o.value=val;o.textContent=txt;if(selected)o.selected=true;return o;}
 function _htmlToDom(html){var t=document.createElement("div");t.innerHTML=html;var f=document.createDocumentFragment();while(t.firstChild)f.appendChild(t.firstChild);return f;}
 
-var PANELES_IA=["diaria","rel","laboral","pers","aprendizaje"];
+var PANELES_IA=["diaria","rel","laboral","pers","aprendizaje","oportunidad"];
 function sincronizarFlagsPaneles(){
   PANELES_IA.forEach(function(p){
     var c1=document.getElementById("ia-corta-"+p),c2=document.getElementById("ia-larga-"+p);
@@ -553,6 +558,49 @@ function hacerAprendizaje(inv){
   },{titulo:"El Aprendizaje",situacion:sit,guion:"aprendizaje",panelId:"aprendizaje"});
 }
 
+function tirarOportunidad(){hacerOportunidad(document.getElementById("oportunidad-inv")&&document.getElementById("oportunidad-inv").checked)}
+function hacerOportunidad(inv){
+  var comodin=document.getElementById("oportunidad-comodin")&&document.getElementById("oportunidad-comodin").checked;
+  var tipo=valPanel("tipo-oportunidad").trim();
+  var pregunta=valPanel("pregunta-oportunidad").trim();
+  var m=barajar(añadirComodin(BARAJA.slice(),comodin));
+  if(m.length<7) return;
+  var pos=[
+    "I · Situación actual — Mi posición",
+    "I · Situación actual — La posición de la oportunidad",
+    "II · Comprensión — Lo que necesito comprender",
+    "II · Comprensión — La expectativa de la oportunidad",
+    "III · Evolución y participación consciente — Recursos",
+    "III · Evolución y participación consciente — Señales",
+    "Acción BATS — Lo primero a favorecer"
+  ];
+  var preguntas=[
+    "¿Qué soy yo y cómo estoy en este momento respecto a esta oportunidad?",
+    "¿Qué representa esta oportunidad en este momento y cómo se sitúa frente a mí?",
+    "¿Qué necesito comprender para el desarrollo de esta oportunidad?",
+    "¿Qué disposición o expectativa pide esta oportunidad de mí para poder desarrollarse?",
+    "¿Qué recursos tengo o puedo activar para favorecer el desarrollo de esta oportunidad?",
+    "¿Qué señales pueden indicar que ha llegado el momento de avanzar?",
+    "¿Qué conviene favorecer, de forma inmediata en las próximas horas o días, para propiciar el mejor desarrollo posible de esta oportunidad?"
+  ];
+  var c=[];
+  for(var i=0;i<7;i++){
+    var invC=inv?Math.random()<.5:false;
+    var it={carta:m[i],invertida:invC,posicion:pos[i],texto:txt(m[i],invC,false)};
+    var dashIdx=pos[i].indexOf(" — ");
+    it._posMeta={posicion:dashIdx!==-1?pos[i].substring(0,dashIdx):pos[i],funcion:dashIdx!==-1?pos[i].substring(dashIdx+3):pos[i],pregunta:preguntas[i]||null};
+    if(esComodin(m[i])){it.comodinEstado="reverso";it.comodinInvertido=invC;it.comodinImg="comodin_reverso.png";if(invC){it.texto=COMODIN_INV_TEXT;}}
+    c.push(it);
+  }
+  window._mazoRestante=m.slice(7);
+  window._ult=c;
+  window._lastPanel="oportunidad";
+  window._lastPanelTitle="La Oportunidad";
+  renderConIA(c,"r-oportunidad",function(){
+    mostrarCompleto(c,"r-oportunidad",{posiciones:pos});
+  },{titulo:"La Oportunidad",descripcion:valPanel("desc-oportunidad"),tipoOportunidad:tipo,pregunta:pregunta,guion:"oportunidad",panelId:"oportunidad"});
+}
+
 function tirarVisitante(){
   var fnac=document.getElementById("av-fecha-nac").value.trim();
   var nombre=document.getElementById("av-nombre").value.trim();
@@ -663,11 +711,46 @@ function compVersiones(a,b){
   }
   return 0;
 }
+/* Etiquetas permitidas en los avisos de novedades. El texto llega de
+   novedades.json (contenido propio), pero se filtra igual: se construye un
+   fragmento DOM solo con estas etiquetas y sin ningún atributo, de modo que
+   un JSON manipulado no puede inyectar HTML ni ejecutar nada. */
+var NOV_ETIQUETAS={P:1,STRONG:1,B:1,EM:1,I:1,UL:1,OL:1,LI:1,BR:1,DIV:1};
+
+function novHTMLSeguro(html){
+  var frag=document.createDocumentFragment();
+  var src=null;
+  try{
+    var tpl=document.createElement('template');
+    /* Contenido de <template> es inerte: no carga imágenes ni ejecuta nada. */
+    tpl.innerHTML=String(html==null?'':html);
+    src=tpl.content;
+  }catch(e){
+    frag.appendChild(document.createTextNode(String(html==null?'':html)));
+    return frag;
+  }
+  (function copiar(origen,destino){
+    var hijos=origen.childNodes||[];
+    for(var i=0;i<hijos.length;i++){
+      var n=hijos[i];
+      if(n.nodeType===3){destino.appendChild(document.createTextNode(n.nodeValue));continue;}
+      if(n.nodeType!==1) continue;
+      var tag=n.tagName;
+      if(!NOV_ETIQUETAS[tag]){copiar(n,destino);continue;}
+      var el=document.createElement(tag);
+      if(tag==='DIV') el.className='nov-bloque';
+      copiar(n,el);
+      destino.appendChild(el);
+    }
+  })(src,frag);
+  return frag;
+}
+
 function checkNovedades(){
   fetch('novedades.json?t='+Date.now()).then(function(r){return r.json()}).then(function(d){
     var visto=lsGet('bats-novedades-vista')||'';
     if(!d.ultima||d.ultima===visto) return;
-    var texto='';
+    var bloques=[];
     if(d.historial){
       var claves=Object.keys(d.historial).sort(function(a,b){return compVersiones(b,a)});
       var contado=0;
@@ -675,18 +758,24 @@ function checkNovedades(){
         if(contado>=2) return;
         if(visto===''||compVersiones(v,visto)>0){
           var h=d.historial[v];
-          if(contado>0) texto+='<div class="nov-sep"></div>';
-          texto+='<h4>'+escHTML(h.titulo)+'</h4><div>'+escHTML(h.texto)+'</div>';
+          if(!h) return;
+          bloques.push({titulo:h.titulo,texto:h.texto});
           contado++;
         }
       });
     }
-    if(!texto) texto=escHTML(d.texto||'');
+    if(!bloques.length) bloques.push({titulo:null,texto:d.texto});
     var m=document.createElement('div');
     m.className='novedades-modal';
     var box=document.createElement('div');box.className='novedades-box';
     var h3=document.createElement('h3');h3.textContent=d.titulo||'Novedades';box.appendChild(h3);
-    var txtEl=document.createElement('div');txtEl.className='novedades-texto';txtEl.innerHTML=texto;box.appendChild(txtEl);
+    var txtEl=document.createElement('div');txtEl.className='novedades-texto';
+    bloques.forEach(function(b,i){
+      if(i>0){var sep=document.createElement('div');sep.className='nov-sep';txtEl.appendChild(sep);}
+      if(b.titulo){var h4=document.createElement('h4');h4.textContent=String(b.titulo);txtEl.appendChild(h4);}
+      txtEl.appendChild(novHTMLSeguro(b.texto));
+    });
+    box.appendChild(txtEl);
     var btn=document.createElement('button');btn.className='btn btn-gold';btn.textContent='Entendido';
     btn.onclick=function(){m.remove();marcarNovedadesVista(d.ultima)};
     box.appendChild(btn);m.appendChild(box);

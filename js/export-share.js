@@ -60,15 +60,18 @@ function btnGuardar(tipo,cartas){
   return btn;
 }
 
+function _valInput(id){var el=document.getElementById(id);return el&&el.value||''}
+function _esPanelOportunidad(panelId){return panelId==="oportunidad"}
+
 function btnMD(titulo,panelId){
   var btn=document.createElement("button");btn.className="btn btn-outline btn-sm";btn.textContent="Descargar MD";
-  btn.onclick=function(){descargarMD(titulo,window._ult,document.getElementById('desc-'+panelId)&&document.getElementById('desc-'+panelId).value||'',document.getElementById('situacion-'+panelId)&&document.getElementById('situacion-'+panelId).value||'',document.getElementById('accion-'+panelId)&&document.getElementById('accion-'+panelId).value||'',document.getElementById('tipo-'+panelId)&&document.getElementById('tipo-'+panelId).value||'',document.getElementById('anotaciones-'+panelId)&&document.getElementById('anotaciones-'+panelId).value||'',document.getElementById('observado-'+panelId)&&document.getElementById('observado-'+panelId).value||'')};
+  btn.onclick=function(){var esOp=_esPanelOportunidad(panelId);descargarMD(titulo,window._ult,_valInput('desc-'+panelId),_valInput('situacion-'+panelId),_valInput('accion-'+panelId),esOp?'':_valInput('tipo-'+panelId),_valInput('anotaciones-'+panelId),_valInput('observado-'+panelId),esOp?_valInput('tipo-oportunidad'):'',esOp?_valInput('pregunta-oportunidad'):'')};
   return btn;
 }
 
 function btnHTML(titulo,panelId){
   var btn=document.createElement("button");btn.className="btn btn-outline btn-sm";btn.textContent="Descargar HTML";
-  btn.onclick=function(){descargarHTML(titulo,window._ult,document.getElementById('desc-'+panelId)&&document.getElementById('desc-'+panelId).value||'',document.getElementById('situacion-'+panelId)&&document.getElementById('situacion-'+panelId).value||'',document.getElementById('accion-'+panelId)&&document.getElementById('accion-'+panelId).value||'',document.getElementById('tipo-'+panelId)&&document.getElementById('tipo-'+panelId).value||'',document.getElementById('anotaciones-'+panelId)&&document.getElementById('anotaciones-'+panelId).value||'',document.getElementById('observado-'+panelId)&&document.getElementById('observado-'+panelId).value||'')};
+  btn.onclick=function(){var esOp=_esPanelOportunidad(panelId);descargarHTML(titulo,window._ult,_valInput('desc-'+panelId),_valInput('situacion-'+panelId),_valInput('accion-'+panelId),esOp?'':_valInput('tipo-'+panelId),_valInput('anotaciones-'+panelId),_valInput('observado-'+panelId),esOp?_valInput('tipo-oportunidad'):'',esOp?_valInput('pregunta-oportunidad'):'')};
   return btn;
 }
 
@@ -117,7 +120,7 @@ function ponerBotones(dest,titulo,panelId){
 
 var BATS_BASE="https://sugusdeborbon-glitch.github.io/bats-tarot/";
 
-function descargarMD(titulo,cartas,descripcion,situacion,accion,tipo,anotaciones,observado){
+function descargarMD(titulo,cartas,descripcion,situacion,accion,tipo,anotaciones,observado,tipoOportunidad,pregunta){
   var f=new Date(),fs=f.toLocaleDateString("es-ES",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
   var fn=f.getFullYear()+"-"+z(f.getMonth()+1)+"-"+z(f.getDate())+"_"+z(f.getHours())+z(f.getMinutes());
   var slug=slugify(titulo);
@@ -125,6 +128,8 @@ function descargarMD(titulo,cartas,descripcion,situacion,accion,tipo,anotaciones
   if(descripcion) md+="*"+descripcion+"*\n\n";
   if(situacion) md+="**Situación:** "+situacion+"\n\n";
   if(tipo) md+="**Tipo de relación:** "+tipo+"\n\n";
+  if(tipoOportunidad) md+="**Tipo de oportunidad:** "+tipoOportunidad+"\n\n";
+  if(pregunta) md+="**Pregunta principal:** "+pregunta+"\n\n";
   cartas.forEach(function(it){
     var c=it.carta,inv=it.invertida,pos=it.posicion;
     md+="### "+(pos?pos+": ":"")+c.nombre+(inv?" (invertida)":"")+"\n\n";
@@ -142,7 +147,7 @@ function descargarMD(titulo,cartas,descripcion,situacion,accion,tipo,anotaciones
   downloadBlob(md,"bats-"+slug+"-"+fn+".md","text/markdown");
 }
 
-function descargarHTML(titulo,cartas,descripcion,situacion,accion,tipo,anotaciones,observado){
+function descargarHTML(titulo,cartas,descripcion,situacion,accion,tipo,anotaciones,observado,tipoOportunidad,pregunta){
   var f=new Date(),fs=f.toLocaleDateString("es-ES",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
   var fn=f.getFullYear()+"-"+z(f.getMonth()+1)+"-"+z(f.getDate())+"_"+z(f.getHours())+z(f.getMinutes());
   var slug=slugify(titulo);
@@ -181,6 +186,8 @@ function descargarHTML(titulo,cartas,descripcion,situacion,accion,tipo,anotacion
   html+='<h1>'+escHTML(titulo)+'</h1><p style="color:#b8a898"><em>'+escHTML(fs)+'</em></p>';
   if(descripcion) html+='<p style="font-style:italic;color:#b8a898;margin-bottom:12px">'+escHTML(descripcion)+'</p>';
   if(tipo) html+='<p style="font-style:italic;color:#f0d080;margin-bottom:12px"><strong>Tipo de relación:</strong> '+escHTML(tipo)+'</p>';
+  if(tipoOportunidad) html+='<p style="font-style:italic;color:#f0d080;margin-bottom:12px"><strong>Tipo de oportunidad:</strong> '+escHTML(tipoOportunidad)+'</p>';
+  if(pregunta) html+='<p style="font-style:italic;color:#f0d080;margin-bottom:12px"><strong>Pregunta principal:</strong> '+escHTML(pregunta)+'</p>';
   if(situacion) html+='<p style="font-style:italic;color:#f0d080;margin-bottom:12px"><strong>Situación:</strong> '+escHTML(situacion)+'</p>';
   html+='<div class="'+wrap+'">'+cardsHTML+'</div>'+extensionHtml(cartas)+qH+interpH+iaH;
   if(accion) html+='<p style="font-style:italic;color:#b8a898;margin-top:12px"><strong>Acción recomendada:</strong> '+escHTML(accion)+'</p>';
@@ -198,7 +205,10 @@ function descargarAI(titulo,cartas){
   var desc=document.getElementById('desc-'+panelId)?.value||'';
   var sit=document.getElementById('situacion-'+panelId)?.value||'';
   var acc=document.getElementById('accion-'+panelId)?.value||'';
-  var tipo=document.getElementById('tipo-'+panelId)?.value||'';
+  var esOp=panelId==="oportunidad";
+  var tipo=esOp?'':(document.getElementById('tipo-'+panelId)?.value||'');
+  var tipoOportunidad=esOp?(document.getElementById('tipo-oportunidad')?.value||''):'';
+  var pregunta=esOp?(document.getElementById('pregunta-oportunidad')?.value||''):'';
   var anot=document.getElementById('anotaciones-'+panelId)?.value||'';
   var obs=document.getElementById('observado-'+panelId)?.value||'';
   var md=PROMPT_AI+"\n\n";
@@ -206,6 +216,8 @@ function descargarAI(titulo,cartas){
   if(desc) md+="Descripción: "+desc+"\n";
   if(sit) md+="Situación: "+sit+"\n";
   if(tipo) md+="Tipo de relación: "+tipo+"\n";
+  if(tipoOportunidad) md+="Tipo de oportunidad: "+tipoOportunidad+"\n";
+  if(pregunta) md+="Pregunta principal: "+pregunta+"\n";
   md+="\nPosiciones y cartas:\n";
   cartas.forEach(function(it,i){
     md+=(i+1)+". "+(it.posicion||"")+": "+it.carta.nombre+(it.invertida?" (invertida)":"")+"\n";
@@ -231,6 +243,8 @@ function compartirHist(i){
   var md="# "+(hr.titulo||hr.tipo)+"\n\n_Fecha: "+fs+"_";
   if(hr.descripcion)md+="\n\n*"+hr.descripcion+"*";
   if(hr.tipo_rel)md+="\n\n**Tipo de relación:** "+hr.tipo_rel;
+  if(hr.tipo_oportunidad)md+="\n\n**Tipo de oportunidad:** "+hr.tipo_oportunidad;
+  if(hr.pregunta)md+="\n\n**Pregunta principal:** "+hr.pregunta;
   if(hr.situacion)md+="\n\n**Situación:** "+hr.situacion;
   md+="\n\n";
   cartas.forEach(function(it,idx){
@@ -267,9 +281,14 @@ function compartirTirada(){
   var desc=document.getElementById('desc-'+panelId)?.value||'';
   var sit=document.getElementById('situacion-'+panelId)?.value||'';
   var acc=document.getElementById('accion-'+panelId)?.value||'';
-  var tipo=document.getElementById('tipo-'+panelId)?.value||'';
+  var esOp=panelId==="oportunidad";
+  var tipo=esOp?'':(document.getElementById('tipo-'+panelId)?.value||'');
+  var tipoOportunidad=esOp?(document.getElementById('tipo-oportunidad')?.value||''):'';
+  var pregunta=esOp?(document.getElementById('pregunta-oportunidad')?.value||''):'';
   if(desc)md+="\n\n*"+desc+"*";
   if(tipo)md+="\n\n**Tipo de relación:** "+tipo;
+  if(tipoOportunidad)md+="\n\n**Tipo de oportunidad:** "+tipoOportunidad;
+  if(pregunta)md+="\n\n**Pregunta principal:** "+pregunta;
   if(sit)md+="\n\n**Situación:** "+sit;
   md+="\n\n";
   window._ult.forEach(function(it,i){
@@ -304,7 +323,7 @@ function descargarHistHTML(i){
   cartas._interp=hr._interp||"";
   cartas._qtext=hr._qtext||"";
   cartas._ia=hr._ia||"";
-  descargarHTML(hr.titulo||hr.tipo,cartas,hr.descripcion,hr.situacion,hr.accion,hr.tipo_rel,hr.anotaciones,hr.observado);
+  descargarHTML(hr.titulo||hr.tipo,cartas,hr.descripcion,hr.situacion,hr.accion,hr.tipo_rel,hr.anotaciones,hr.observado,hr.tipo_oportunidad,hr.pregunta);
 }
 
 function descargarHistMD(i){
@@ -314,7 +333,7 @@ function descargarHistMD(i){
   cartas._interp=hr._interp||"";
   cartas._qtext=hr._qtext||"";
   cartas._ia=hr._ia||"";
-  descargarMD(hr.titulo||hr.tipo,cartas,hr.descripcion,hr.situacion,hr.accion,hr.tipo_rel,hr.anotaciones,hr.observado);
+  descargarMD(hr.titulo||hr.tipo,cartas,hr.descripcion,hr.situacion,hr.accion,hr.tipo_rel,hr.anotaciones,hr.observado,hr.tipo_oportunidad,hr.pregunta);
 }
 
 function descargarHistAI(i){

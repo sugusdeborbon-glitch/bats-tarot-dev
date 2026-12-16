@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="icono-512.png">
-<link rel="stylesheet" href="style.css?v=1.10.0">
+<link rel="stylesheet" href="style.css?v=1.12.0">
 </head>
 <body>
 
@@ -31,6 +31,7 @@
   <button class="menu-item" onclick="irA('relacion')">Tirada de la relación</button>
   <button class="menu-item" onclick="irA('bats-laboral')">BATS Laboral</button>
   <button class="menu-item" onclick="irA('aprendizaje')">El Aprendizaje</button>
+  <button class="menu-item" onclick="irA('oportunidad')">La Oportunidad</button>
   <button class="menu-item" onclick="irA('personalizada')">Tirada Personalizada</button>
   <button class="menu-item" onclick="irA('arcano-visitante')">El Arcano Visitante</button>
   <button class="menu-item" onclick="irA('ayuda')">Ayuda · Significados</button>
@@ -56,6 +57,7 @@
     <button class="btn btn-outline" onclick="irA('relacion')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>❤ Tirada de la relación</span><span style="font-size:.7rem;opacity:.7">4 cartas</span></button>
     <button class="btn btn-outline" onclick="irA('bats-laboral')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ BATS Laboral</span><span style="font-size:.7rem;opacity:.7">5 cartas en cruz</span></button>
     <button class="btn btn-outline" onclick="irA('aprendizaje')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ El Aprendizaje</span><span style="font-size:.7rem;opacity:.7">6 cartas para integrar</span></button>
+    <button class="btn btn-outline" onclick="irA('oportunidad')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ La Oportunidad</span><span style="font-size:.7rem;opacity:.7">7 cartas</span></button>
     <button class="btn btn-outline" onclick="irA('personalizada')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ Tirada Personalizada</span><span style="font-size:.7rem;opacity:.7">elige cartas y posiciones</span></button>
     <button class="btn btn-outline" onclick="irA('arcano-visitante')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>🔮 El Arcano Visitante</span><span style="font-size:.7rem;opacity:.7">numerología del día</span></button>
     <button class="btn btn-outline" onclick="irA('historial')" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>📋 Historial</span><span style="font-size:.7rem;opacity:.7">lecturas guardadas</span></button>
@@ -187,6 +189,39 @@
     <label class="checkbox-inline"><input type="checkbox" id="ia-larga-aprendizaje" onchange="cambiarFlagPanel('aprendizaje','larga',this)"> Interpretación larga</label>
   </div>
   <div id="r-aprendizaje"></div>
+  <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+</section>
+
+<section id="panel-oportunidad" class="panel">
+  <a class="back-link" onclick="irA('inicio')">← Inicio</a>
+  <h2>La Oportunidad</h2>
+  <p>7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer.</p>
+  <div class="form-group">
+    <label for="tipo-oportunidad">Tipo de oportunidad (opcional)</label>
+    <input type="text" id="tipo-oportunidad" maxlength="100" placeholder="Ej: laboral, amorosa, negocio, encuentro, económica, creativa, personal...">
+  </div>
+  <div class="form-group">
+    <label for="pregunta-oportunidad">Pregunta principal (opcional)</label>
+    <textarea id="pregunta-oportunidad" class="input-desc" maxlength="200" placeholder="¿Cuál es tu pregunta principal sobre esta oportunidad?"></textarea>
+  </div>
+  <div class="form-group">
+    <label for="desc-oportunidad">Descripción (opcional)</label>
+    <textarea id="desc-oportunidad" class="input-desc" maxlength="150" placeholder="Describe brevemente el contexto..."></textarea>
+  </div>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="btn-group">
+      <label class="checkbox-inline"><input type="checkbox" id="oportunidad-inv"> Con Invertidas</label>
+      <label class="checkbox-inline"><input type="checkbox" id="oportunidad-comodin"> Incluir Comodín</label>
+    </div>
+    <div class="btn-group"><button class="btn btn-gold" onclick="tirarOportunidad()">✦ Tirar</button></div>
+  </div>
+  <div class="ia-panel-flags">
+    <span class="ia-panel-flags-t">¿Qué quieres que interprete la IA BATS?</span>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-corta-oportunidad" onchange="cambiarFlagPanel('oportunidad','corta',this)"> Texto por carta</label>
+    <label class="checkbox-inline"><input type="checkbox" id="ia-larga-oportunidad" onchange="cambiarFlagPanel('oportunidad','larga',this)"> Interpretación larga</label>
+  </div>
+  <div id="r-oportunidad"></div>
   <a class="back-link" onclick="irA('inicio')" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
@@ -396,6 +431,11 @@
         <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('aprendizaje')">Restaurar original</button>
       </div>
       <div class="form-group">
+        <label for="admin-sys-oportunidad">Instrucciones · La Oportunidad</label>
+        <textarea id="admin-sys-oportunidad" class="input-desc" rows="7"></textarea>
+        <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('oportunidad')">Restaurar original</button>
+      </div>
+      <div class="form-group">
         <label for="admin-sys-pers">Instrucciones · Tirada Personalizada</label>
         <textarea id="admin-sys-pers" class="input-desc" rows="6"></textarea>
         <button class="btn btn-outline btn-sm" onclick="adminRestaurarSistema('pers')">Restaurar original</button>
@@ -464,7 +504,6 @@
       <label for="cfg-provider">Proveedor</label>
       <select id="cfg-provider" onchange="cambioProveedor()">
         <option value="openai">OpenAI</option>
-        <option value="nvidia">NVIDIA build.nvidia.com</option>
         <option value="groq">Groq</option>
         <option value="openrouter">OpenRouter</option>
         <option value="mistral">Mistral</option>
@@ -496,21 +535,21 @@
 
   <div id="vers-app" style="text-align:center;font-size:.7rem;opacity:.6;padding:14px 0 20px"></div>
 
-    <script src="datos_bats.js?v=1.10.0"></script>
-    <script src="quintaesencia_bats.js?v=1.10.0"></script>
-    <script src="js/clienteHttp.js?v=1.11.0"></script>
-    <script src="ai.js?v=1.10.0"></script>
-    <script src="js/state.js?v=1.10.0"></script>
-    <script src="js/deck.js?v=1.10.0"></script>
-    <script src="js/numerology.js?v=1.10.0"></script>
-    <script src="js/tts.js?v=1.10.0"></script>
-    <script src="js/crypto-util.js?v=1.11.0"></script>
-    <script src="js/admin.js?v=1.11.0"></script>
-    <script src="js/export-share.js?v=1.10.0"></script>
-    <script src="js/render-cards.js?v=1.10.0"></script>
-    <script src="js/ai-pipeline.js?v=1.10.0"></script>
-    <script src="js/diagnosticoRed.js?v=1.11.0"></script>
-    <script src="app.js?v=1.10.0"></script>
+    <script src="datos_bats.js?v=1.12.0"></script>
+    <script src="quintaesencia_bats.js?v=1.12.0"></script>
+    <script src="js/clienteHttp.js?v=1.12.0"></script>
+    <script src="ai.js?v=1.12.0"></script>
+    <script src="js/state.js?v=1.12.0"></script>
+    <script src="js/deck.js?v=1.12.0"></script>
+    <script src="js/numerology.js?v=1.12.0"></script>
+    <script src="js/tts.js?v=1.12.0"></script>
+    <script src="js/crypto-util.js?v=1.12.0"></script>
+    <script src="js/admin.js?v=1.12.0"></script>
+    <script src="js/export-share.js?v=1.12.0"></script>
+    <script src="js/render-cards.js?v=1.12.0"></script>
+    <script src="js/ai-pipeline.js?v=1.12.0"></script>
+    <script src="js/diagnosticoRed.js?v=1.12.0"></script>
+    <script src="app.js?v=1.12.0"></script>
 
 </body>
 </html>

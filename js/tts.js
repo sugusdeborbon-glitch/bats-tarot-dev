@@ -12,7 +12,162 @@
   var VOZ_VOZ_KEY = "bats-voz-voice";
   var VOZ_ULTIMA_FIRMA = "";
 
+  /* Idioma con el que se pide la síntesis cuando la lista de voces está vacía.
+     El motor del dispositivo resuelve la voz concreta a partir de este dato. */
+  var VOZ_LANG = "es-ES";
+  /* Tiempo máximo para que el motor emita "start" antes de dar la lectura por
+     fallida. Evita que la barra se quede en "Leyendo…" para siempre en un
+     WebView donde speak() no hace nada. */
+  var VOZ_ARRANQUE_MS = 6000;
+  /* Identificador del arranque pendiente: cancelar/encadenar lecturas rápidas
+     no debe dejar un speak() huérfano en vuelo. */
+  var vozArranque = 0;
+
+  /* ── Puente nativo Android ──────────────────────────────────────────
+   * El WebView de Android (el que usa el APK de Capacitor) NO implementa la
+   * Web Speech API: no existen ni `speechSynthesis` ni
+   * `SpeechSynthesisUtterance`. MainActivity expone `BATSNativeTTS` sobre
+   * android.speech.tts.TextToSpeech, que sí usa las voces instaladas en el
+   * móvil (las mismas que usan las demás aplicaciones).
+   *
+   * Aquí se instala un adaptador con la MISMA forma que la API del navegador
+   * para que el resto del módulo (troceado, velocidad, pausa, vigilante de
+   * arranque) no necesite una segunda ruta de código. */
+  var NATIVO = { utter: null, pausado: null, voces: [], pedidas: false };
+
+  function nativoHay() {
+    return typeof window !== "undefined" && !!window.BATSNativeTTS;
+  }
+
+  function nativoEsAndroid() {
+    try {
+      return !!(window.Capacitor && typeof window.Capacitor.getPlatform === "function" &&
+        window.Capacitor.getPlatform() === "android");
+    } catch (e) { return false; }
+  }
+
+  function nativoVoces() {
+    if (NATIVO.pedidas) return NATIVO.voces;
+    NATIVO.pedidas = true;
+    try {
+      var raw = nativoHay() ? window.BATSNativeTTS.voces() : "[]";
+      NATIVO.voces = raw ? JSON.parse(raw) : [];
+    } catch (e) { NATIVO.voces = []; }
+    return NATIVO.voces;
+  }
+
+  function nativoInstalar() {
+    if (typeof window === "undefined") return;
+    if (window.speechSynthesis && window.SpeechSynthesisUtterance) return;
+    if (!nativoEsAndroid() && !nativoHay()) return;
+
+    function Utterance(texto) {
+      this.text = texto == null ? "" : String(texto);
+      this.lang = VOZ_LANG; this.rate = 1; this.pitch = 1; this.voice = null;
+      this.onstart = null; this.onend = null; this.onerror = null;
+    }
+
+    function terminar(api, u, tipo) {
+      if (tipo === "end") {
+        NATIVO.utter = null; api.speaking = false; api.paused = false;
+        if (u.onend) u.onend();
+      } else if (tipo === "error") {
+        NATIVO.utter = null; api.speaking = false; api.paused = false;
+        if (u.onerror) u.onerror(new Error("tts nativo"));
+      }
+    }
+
+    var api = {
+      speaking: false, pending: false, paused: false, onvoiceschanged: null,
+      getVoices: function () { return nativoVoces(); },
+      addEventListener: function () {},
+      speak: function (u) {
+        if (!u) return;
+        var texto = String(u.text == null ? "" : u.text);
+        /* vozCalentar() sintetiza un espacio para despertar el motor: en
+         * nativo no hace falta y no debe interrumpir una lectura real. */
+        if (!texto.replace(/\s+/g, "")) {
+          setTimeout(function () { if (u.onstart) u.onstart(); if (u.onend) u.onend(); }, 0);
+          return;
+        }
+        NATIVO.utter = u; api.speaking = true; api.paused = false;
+        var lanzar = function () {
+          try {
+            if (u.voice && u.voice.name) window.BATSNativeTTS.usarVoz(String(u.voice.name));
+            window.BATSNativeTTS.hablar(texto, u.lang || VOZ_LANG, Number(u.rate) || 1);
+            if (u.onstart) u.onstart();
+          } catch (e) {
+            NATIVO.utter = null; api.speaking = false;
+            if (u.onerror) u.onerror(e);
+          }
+        };
+        if (nativoHay()) { lanzar(); return; }
+        /* El objeto se inyecta con la Activity: puede tardar un instante. */
+        var n = 0;
+        var t = setInterval(function () {
+          if (NATIVO.utter !== u) { clearInterval(t); return; }
+          if (nativoHay()) { clearInterval(t); lanzar(); return; }
+          if (++n > 50) {
+            clearInterval(t); NATIVO.utter = null; api.speaking = false;
+            if (u.onerror) u.onerror(new Error("sin puente nativo"));
+          }
+        }, 100);
+      },
+      cancel: function () {
+        NATIVO.utter = null; NATIVO.pausado = null;
+        api.speaking = false; api.paused = false;
+        try { if (nativoHay()) window.BATSNativeTTS.parar(); } catch (e) {}
+      },
+      pause: function () {
+        if (!api.speaking) return;
+        /* Se detiene el motor y se guarda el fragmento para reanudarlo: Android
+         * TTS no tiene pausa real. Los eventos tardíos del motor detenido se
+         * ignoran porque NATIVO.utter pasa a null. */
+        NATIVO.pausado = NATIVO.utter; NATIVO.utter = null;
+        api.paused = true; api.speaking = false;
+        try { if (nativoHay()) window.BATSNativeTTS.parar(); } catch (e) {}
+      },
+      resume: function () {
+        var u = NATIVO.pausado;
+        if (!api.paused || !u) return;
+        NATIVO.pausado = null; NATIVO.utter = u;
+        api.paused = false; api.speaking = true;
+        try {
+          if (nativoHay()) {
+            if (u.voice && u.voice.name) window.BATSNativeTTS.usarVoz(String(u.voice.name));
+            window.BATSNativeTTS.hablar(String(u.text), u.lang || VOZ_LANG, Number(u.rate) || 1);
+            if (u.onstart) u.onstart();
+          }
+        } catch (e) { if (u.onerror) u.onerror(e); }
+      }
+    };
+
+    /* Eventos que empuja MainActivity desde UtteranceProgressListener. */
+    window.BATS_TTS_NATIVO_EVENTO = function (tipo) {
+      var u = NATIVO.utter;
+      if (!u) return;
+      terminar(api, u, tipo);
+    };
+
+    window.speechSynthesis = api;
+    window.SpeechSynthesisUtterance = Utterance;
+  }
+
+  nativoInstalar();
+  /* El puente puede inyectarse después de cargar el script: segundo intento
+   * para que la barra de voz se habilite sola en cuanto exista. */
+  setTimeout(function () {
+    if (typeof window === "undefined") return;
+    if (nativoHay() && !window.speechSynthesis) {
+      nativoInstalar();
+      if (typeof vozActualizarBarras === "function") vozActualizarBarras();
+    }
+  }, 1200);
+
   function vozSoporte() {
+    /* En el APK el puente puede aparecer después de este módulo: se reintenta
+     * la instalación en cada consulta en lugar de dar el soporte por perdido. */
+    if (typeof window !== "undefined" && !("speechSynthesis" in window)) nativoInstalar();
     return typeof window !== "undefined" && ("speechSynthesis" in window) && ("SpeechSynthesisUtterance" in window);
   }
 
@@ -115,7 +270,7 @@
     else { while (sel.firstChild) sel.removeChild(sel.firstChild); }
     if (!es.length) {
       var opt = document.createElement("option");
-      opt.value = ""; opt.textContent = "Sin voz en español";
+      opt.value = ""; opt.textContent = "Voz del sistema";
       sel.appendChild(opt); sel.disabled = true;
       return;
     }
@@ -182,17 +337,12 @@
         play.disabled = true; if (pause) pause.disabled = true; if (stop) stop.disabled = true;
         continue;
       }
-      if (!vozTieneES() && VOZ.cargado) {
-        if (notice) { notice.style.display = "block"; notice.textContent = "No hay voz en español instalada en este dispositivo"; }
-        play.disabled = true; if (pause) pause.disabled = true; if (stop) stop.disabled = true;
-        continue;
-      }
-      if (!VOZ.cargado) {
-        if (notice) { notice.style.display = "none"; }
-        play.disabled = true; play.textContent = "\u2026 Cargando voces";
-        if (pause) pause.disabled = true; if (stop) stop.disabled = true;
-        continue;
-      }
+      /* La lista de voces NO condiciona la reproducción. En Android (Chrome y
+       * WebView) getVoices() puede devolver [] hasta que el motor TTS sintetiza
+       * la primera frase desde un gesto del usuario. Exigir una voz "es" antes
+       * de hablar producía un bloqueo mutuo y el aviso falso "No hay voz en
+       * español instalada". Se habla con u.lang = VOZ_LANG y el sistema elige
+       * la voz; la lista solo alimenta el selector. */
       if (notice) { notice.style.display = "none"; }
       play.disabled = false; play.textContent = "\u25B6 Escuchar";
       if (VOZ.estado === "hablando" && VOZ.dest === dest) {
@@ -209,12 +359,28 @@
     if (!VOZ.partes || VOZ.idx >= VOZ.partes.length) { vozTerminar(); return; }
     var u = new SpeechSynthesisUtterance(VOZ.partes[VOZ.idx]);
     var v = vozVozActual();
-    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "es-ES"; }
+    if (v) { u.voice = v; u.lang = v.lang || VOZ_LANG; } else { u.lang = VOZ_LANG; }
     u.rate = VOZ.tasa; u.pitch = 1;
-    u.onend = function () { VOZ.idx++; if (VOZ.idx < VOZ.partes.length) vozHablar(); else vozTerminar(); };
-    u.onerror = function () { vozTerminar(); };
+    /* Si el motor no emite "start" (WebView sin implementación real de TTS, o
+     * motor colgado), la barra no puede quedarse en "Leyendo…" indefinidamente:
+     * se cierra la lectura y se avisa. */
+    var arrancado = false;
+    var perro = setTimeout(function () {
+      if (arrancado || VOZ.utter !== u) return;
+      /* Algunos motores hablan sin emitir "start": si el motor se declara
+       * sonando, la lectura es válida y no se corta. */
+      var sonando = false;
+      try { sonando = !!window.speechSynthesis.speaking; } catch (e) {}
+      if (sonando) { arrancado = true; return; }
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      vozTerminar();
+      toast("La voz del dispositivo no respondió", true);
+    }, VOZ_ARRANQUE_MS);
+    u.onstart = function () { arrancado = true; clearTimeout(perro); };
+    u.onend = function () { clearTimeout(perro); VOZ.idx++; if (VOZ.idx < VOZ.partes.length) vozHablar(); else vozTerminar(); };
+    u.onerror = function () { clearTimeout(perro); vozTerminar(); };
     VOZ.utter = u; VOZ.estado = "hablando"; vozActualizarBarras();
-    try { window.speechSynthesis.speak(u); } catch (e) { vozTerminar(); }
+    try { window.speechSynthesis.speak(u); } catch (e) { clearTimeout(perro); vozTerminar(); }
   }
 
   function vozLeer(dest) {
@@ -223,15 +389,19 @@
     if (!texto) { toast("No hay texto que leer", true); return; }
     if (VOZ.estado === "pausado" && VOZ.dest === dest) { vozReanudar(); return; }
     vozParar(false);
-    vozConVoices(function () {
-      if (!vozTieneES()) {
-        VOZ.cargado = true; vozActualizarBarras();
-        toast("No hay voz en español instalada en este dispositivo", true); return;
-      }
-      VOZ.partes = vozDividir(texto);
-      VOZ.idx = 0; VOZ.dest = dest; VOZ.tasa = vozTasaActual();
+    /* No se espera a getVoices(): en Android (Chrome y WebView) la lista llega
+     * después de la primera síntesis disparada por un gesto. Esperarla aquí era
+     * el bloqueo mutuo que producía el falso "No hay voz en español". */
+    VOZ.partes = vozDividir(texto);
+    VOZ.idx = 0; VOZ.dest = dest; VOZ.tasa = vozTasaActual();
+    /* Un tick de separación: Chrome Android puede ignorar un speak() lanzado en
+     * el mismo tick que el cancel() de vozParar(). */
+    var arranque = ++vozArranque;
+    setTimeout(function () {
+      if (arranque !== vozArranque) return;
+      if (VOZ.estado !== "idle" || VOZ.dest !== dest) return;
       vozHablar();
-    });
+    }, 60);
   }
 
   function vozPausa() {
@@ -248,6 +418,8 @@
 
   function vozParar(actualizar) {
     actualizar = (actualizar === undefined) ? true : actualizar;
+    /* Invalida cualquier arranque pendiente de vozLeer(). */
+    vozArranque++;
     if (vozSoporte()) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     VOZ.estado = "idle"; VOZ.idx = 0; VOZ.partes = []; VOZ.utter = null; VOZ.dest = null;
     if (actualizar) vozActualizarBarras();

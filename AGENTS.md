@@ -30,37 +30,40 @@ Tiradas: Cruz Diaria, Relación, BATS Laboral, Personalizada, El Aprendizaje, El
 - `www/` — assets sincronizados para el APK
 - `cartas/` — 78 imágenes JPG de cartas
 
-## Seguridad (Hito 1 completado)
-- `innerHTML` eliminado de 21 funciones → DOM API (`createElement`/`textContent`/`appendChild`)
-- `escHTML()` aplicado en todas las rutas de datos de usuario (descargas, historial, búsquedas)
-- `insertAdjacentHTML`: eliminado completamente
--_botones onclick: refactorizados de strings inline a handlers funcionales
-- `innerHTML` restante (4 usos): todos seguros (interpParaHTML con escHTML, helper _htmlToDom, novedades remoto)
-- **Pendiente**: Content Security Policy (CSP) en index.html
-
 ## Repositorio
 - GitHub: sugusdeborbon-glitch/bats-tarot
 - URL: https://sugusdeborbon-glitch.github.io/bats-tarot/
 - Rama principal: master
+- **CRÍTICO: GitHub Pages deploya desde la rama `dev`, NO `master`**
+  - Siempre hacer `git checkout dev; git merge master --no-edit; git push origin dev` después de push a master
 - Último tag: v1.0.0
 
 ## Comandos útiles
 ```bash
 # Generar APK
-cd android && ./gradlew.bat assembleDebug
+cd android && ./gradlew assembleDebug
 
 # Sincronizar web → Android
 npx cap sync
 
-# Desplegar cambios
-git add -A && git commit -m "mensaje" && git push
+# Desplegar Worker DEV (NUNCA usar "wrangler deploy" sin --config)
+cd worker && deploy-dev.bat
+# O manualmente:
+cd worker && npx wrangler deploy --config wrangler.dev.toml
+
+# Publicar frontend DEV
+git add -A && git commit -m "mensaje" && git push origin master
 
 # Versionar
 git tag -a v1.x.x -m "mensaje" && git push origin v1.x.x
 ```
 
+## SEGURIDAD — DEPLOY
+- **NUNCA ejecutar `wrangler deploy` sin `--config wrangler.dev.toml` desde este repositorio**
+- `wrangler.toml` NO existe en DEV (fue renombrado a `wrangler.prod.toml` como protección)
+- Si `wrangler.toml` aparece, NO deployar — contactar a Gus
+- Este repositorio despliega SOLO a `bats-tarot-ai-dev` (Worker DEV)
+- PRO (`bats-tarot-ai`) se despliega SOLO desde el repositorio PRO
+
 ## Próximas mejoras pendientes
-- [ ] Implementar Content Security Policy (CSP) en index.html
-- [ ] Rate-limit global/persistente para llamadas IA (hoy en memoria por instancia)
-- [ ] Documentar flujo de clave IA por worker y TTS por Google
-- [ ] Unificar documentación de prompts (PROMPTS.md vs PROMPTS_v1.1.md)
+- [ ] (pendiente de definir con el usuario)

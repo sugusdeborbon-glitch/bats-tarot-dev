@@ -1,79 +1,15 @@
 {
-  "ultima": "1.10.0",
-  "titulo": "Novedades v1.10.0",
-  "texto": "<p><strong>Seguridad reforzada</strong> \u2014 Se ha realizado una auditor\u00eda integral de seguridad: todas las entradas de datos de usuario ahora se escapan correctamente para prevenir ataques XSS. El c\u00f3digo interno ha sido refactorizado para usar APIs DOM seguras en lugar de inserci\u00f3n directa de HTML.</p>",
+  "ultima": "1.12.0",
+  "titulo": "Novedades v1.12.0",
+  "texto": "<p><strong>Nueva tirada: La Oportunidad</strong> — 7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer. Puedes añadir el tipo de oportunidad y tu pregunta principal.</p>",
   "historial": {
-    "1.10.0": {
-      "titulo": "Novedades v1.10.0",
-      "texto": "<p><strong>Seguridad reforzada</strong> \u2014 Se ha realizado una auditor\u00eda integral de seguridad: todas las entradas de datos de usuario ahora se escapan correctamente para prevenir ataques XSS. El c\u00f3digo interno ha sido refactorizado para usar APIs DOM seguras en lugar de inserci\u00f3n directa de HTML.</p>"
+    "1.12.0": {
+      "titulo": "Novedades v1.12.0",
+      "texto": "<p><strong>Nueva tirada: La Oportunidad</strong> — 7 cartas para explorar una oportunidad: tu posición, la comprensión necesaria, los recursos, las señales y un primer paso a favorecer. Puedes añadir el tipo de oportunidad y tu pregunta principal.</p>"
     },
-    "1.9.0": {
-      "titulo": "Novedades v1.9.0",
-      "texto": "<p><strong>IA que asiste tu interpretaci\u00f3n</strong> \u2014 Al final de cada lectura con IA aparece una nota discreta indicando qu\u00e9 sistema ha asistido la interpretaci\u00f3n. Se incluye tambi\u00e9n en el historial y en las descargas (MD/HTML), para que siempre sepas el origen de cada lectura.</p>"
-    },
-    "1.8.0": {
-      "titulo": "Novedades v1.8.0",
-      "texto": "<p><strong>M\u00e1s privacidad en la IA</strong> \u2014 Las instrucciones que gu\u00edan las interpretaciones ahora se aplican de forma segura en el servidor: tu navegador solo env\u00eda los datos de la tirada, no la metodolog\u00eda. La app funciona igual, pero el m\u00e9todo BATS queda mejor protegido.</p>"
-    },
-    "1.7.1": {
-      "titulo": "Novedades v1.7.1",
-      "texto": "<p><strong>Correcci\u00f3n de voz en Android</strong> \u2014 Las voces en espa\u00f1ol ahora se detectan de forma fiable en Android: se cargan con un reinicio silencioso, reintentos autom\u00e1ticos y comprobaci\u00f3n cada medio segundo, evitando el aviso falso de \u201cno hay voz en espa\u00f1ol\u201d cuando la voz tarda unos segundos en aparecer.</p>"
-    },
-    "1.7.0": {
-      "titulo": "Novedades v1.7.0",
-      "texto": "<p><strong>Lectura por voz</strong> \u2014 Ahora puedes escuchar tus tiradas e interpretaciones. Bot\u00f3n <strong>Escuchar</strong> en cada lectura con pausa, reanudar y parar, velocidad (0,75\u00d7, 1\u00d7, 1,25\u00d7) y selector de voces en espa\u00f1ol. Las lecturas guardadas en el historial tambi\u00e9n se pueden escuchar. Bot\u00f3n <strong>Descargar MP3</strong> para guardar la lectura como audio; el audio se genera al momento y nunca se guarda.</p>"
-    },
-    "1.6.1": {
-      "titulo": "Novedades v1.6.1",
-      "texto": "<p><strong>Instrucciones por tirada</strong> \u2014 En el panel de administraci\u00f3n, las instrucciones de la IA ahora son diferentes para cada tirada: Cruz Diaria, Tirada de la relaci\u00f3n, BATS Laboral, El Aprendizaje, Tirada Personalizada, El Arcano Visitante y la Interpretaci\u00f3n larga. Cada una se puede adaptar y restaurar por separado.</p>"
-    },
-    "1.6.0": {
-      "titulo": "Novedades v1.6.0",
-      "texto": "<p><strong>Panel de administraci\u00f3n de IA</strong> \u2014 La administraci\u00f3n de la app ahora puede configurar c\u00f3mo funciona la IA para todos los usuarios desde un panel privado: elegir el orden y la activaci\u00f3n de los proveedores, la creatividad, la longitud por defecto y las instrucciones. Acceso solo con URL secreta y contrase\u00f1a.</p>"
-    },
-    "1.5.10": {
-      "titulo": "Novedades v1.5.10",
-      "texto": "<p><strong>Correcci\u00f3n</strong> \u2014 El bot\u00f3n \u201cProbar conexi\u00f3n\u201d de la IA BATS vuelve a funcionar correctamente.</p>"
-    },
-    "1.5.9": {
-      "titulo": "Novedades v1.5.9",
-      "texto": "<p><strong>M\u00e1s privacidad y seguridad</strong> \u2014 El servidor de IA ahora est\u00e1 protegido con autenticaci\u00f3n interna y l\u00edmites de peticiones m\u00e1s estrictos. La configuraci\u00f3n de \u201cIA BATS est\u00e1ndar\u201d se simplifica: ya no es necesario ver ni tocar la URL del servidor.</p>"
-    },
-    "1.5.8": {
-      "titulo": "Novedades v1.5.8",
-      "texto": "<p><strong>Descarga IA sin interpretaci\u00f3n</strong> \u2014 El archivo \u201cDescargar IA\u201d ya incluye solo la tirada y las cartas, sin la interpretaci\u00f3n, para que puedas ped\u00edrsela a otra IA. El resto de descargas no cambian.</p>"
-    },
-    "1.5.7": {
-      "titulo": "Novedades v1.5.7",
-      "texto": "<p><strong>Corregido el bloqueo de la IA</strong> \u2014 La interpretaci\u00f3n larga ya no se queda colgada: ahora muestra el contador, avanza por pasos y aparece el resultado. Tambi\u00e9n se han a\u00f1adido nuevos proveedores de IA r\u00e1pidos como respaldo.</p>"
-    },
-    "1.5.6": {
-      "titulo": "Novedades v1.5.4",
-      "texto": "<p><strong>IA m\u00e1s r\u00e1pida y sin bloqueos</strong> \u2014 La interpretaci\u00f3n larga ahora es mucho m\u00e1s r\u00e1pida, muestra un contador de espera y nunca se queda colgada: si tarda demasiado, aparece el error con un bot\u00f3n para reintentar.</p>"
-    },
-    "1.5.3": {
-      "titulo": "Novedades v1.5.3",
-      "texto": "<p><strong>IA m\u00e1s fiable</strong> \u2014 La interpretaci\u00f3n larga ya no se queda bloqueada en \u00abGenerando\u2026\u00bb: si falla, muestra el error y un bot\u00f3n para reintentar.</p><p><strong>Informe de cambios</strong> \u2014 El aviso de novedades ahora solo muestra las \u00faltimas versiones y se desplaza si es largo.</p>"
-    },
-    "1.5.2": {
-      "titulo": "Novedades v1.5.2",
-      "texto": "<p><strong>Interpretaci\u00f3n larga m\u00e1s estable</strong> \u2014 A\u00f1adido un servidor de respaldo para la IA y l\u00edmites de espera para que nunca se quede colgada.</p>"
-    },
-    "1.5.1": {
-      "titulo": "Novedades v1.5.1",
-      "texto": "<p><strong>Interpretaci\u00f3n larga</strong> \u2014 Cuando la IA est\u00e1 activa, debajo de cada tirada aparece una interpretaci\u00f3n larga de toda la jugada, adem\u00e1s de los textos por carta. Puedes elegir la extensi\u00f3n (corta, media o larga) y a\u00f1adir un enfoque desde Configuraci\u00f3n.</p>"
-    },
-    "1.5.0": {
-      "titulo": "Novedades v1.5.0",
-      "texto": "<p><strong>Inteligencia Artificial</strong> \u2014 Elige c\u00f3mo se interpretan tus tiradas desde Inicio o Configuraci\u00f3n:</p><ul><li><strong>Sin IA</strong> \u2014 los textos fijos del sistema BATS.</li><li><strong>IA BATS</strong> \u2014 interpretaciones generadas con IA en el momento.</li><li><strong>Mi IA</strong> \u2014 conecta tu propia clave (OpenAI, Groq, OpenRouter, Mistral, Ollama...).</li></ul><p><strong>Avisos de actualizaci\u00f3n</strong> \u2014 Las novedades ahora llegan a todos los usuarios, tambi\u00e9n con la app instalada.</p>"
-    },
-    "1.4.2": {
-      "titulo": "Novedades v1.4.2",
-      "texto": "<p><strong>Mejoras</strong> \u2014 Buscador de historial con bot\u00f3n y filtros, lightbox al pulsar una carta, texto sombra en El Aprendizaje, invertidas consistentes y correcciones de textos en \u00abQu\u00e9 es BATS\u00bb.</p>"
-    },
-    "1.4.0": {
-      "titulo": "Novedades v1.4.0",
-      "texto": "<p><strong>El Arcano Visitante</strong> \u2014 Tirada numerol\u00f3gica determinista. Ingresa tu fecha de nacimiento y nombre para calcular tu arcano del d\u00eda.</p><p><strong>Cuaderno de reflexiones</strong> \u2014 Ahora puedes agregar anotaciones y observaciones a cada tirada.</p><p><strong>Qu\u00e9 es BATS</strong> \u2014 Nueva secci\u00f3n informativa sobre el sistema.</p><p><strong>Compartir tirada</strong> \u2014 Comparte tus lecturas con Web Share o descarga como archivo.</p><p><strong>Mejoras generales</strong> \u2014 B\u00fasqueda en historial, avisos de actualizaci\u00f3n, dise\u00f1o optimizado.</p>"
+    "1.11.5": {
+      "titulo": "Novedades v1.11.5",
+      "texto": "<p><strong>Lectura por voz corregida</strong> — El aviso «no hay voz en español instalada» era falso: en Android la lista de voces puede llegar vacía y la app se bloqueaba esperándola. Ahora se pide la síntesis directamente al motor del dispositivo. En el APK, la voz usa el motor nativo de Android (las mismas voces que el resto de tus aplicaciones).</p>"
     }
   }
 }
