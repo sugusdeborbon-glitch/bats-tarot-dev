@@ -325,7 +325,7 @@ function pickLegacyScalars(cfg) {
   const out = {};
   const keys = [
     "systemDiaria", "systemRel", "systemLaboral", "systemAprendizaje",
-    "systemPers", "systemAV", "systemLarga", "systemOportunidad"
+    "systemPers", "systemAV", "systemLarga", "systemOportunidad", "systemAsesor"
   ];
   for (const k of keys) {
     if (typeof cfg[k] === "string") out[k] = cfg[k];

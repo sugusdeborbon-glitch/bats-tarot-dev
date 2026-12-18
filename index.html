@@ -35,6 +35,7 @@
   <button class="menu-item" data-ir="oportunidad">La Oportunidad</button>
   <button class="menu-item" data-ir="personalizada">Tirada Personalizada</button>
   <button class="menu-item" data-ir="arcano-visitante">El Arcano Visitante</button>
+  <button class="menu-item" data-ir="asesor">Asesor de Tirada</button>
   <button class="menu-item" data-ir="ayuda">Ayuda · Significados</button>
   <button class="menu-item" data-ir="historial">Historial</button>
   <button class="menu-item" data-ir="config">Configuración</button>
@@ -61,6 +62,7 @@
     <button class="btn btn-outline" data-ir="oportunidad" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ La Oportunidad</span><span style="font-size:.7rem;opacity:.7">7 cartas</span></button>
     <button class="btn btn-outline" data-ir="personalizada" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>✦ Tirada Personalizada</span><span style="font-size:.7rem;opacity:.7">elige cartas y posiciones</span></button>
     <button class="btn btn-outline" data-ir="arcano-visitante" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>🔮 El Arcano Visitante</span><span style="font-size:.7rem;opacity:.7">numerología del día</span></button>
+    <button class="btn btn-outline" data-ir="asesor" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>🧭 Asesor de Tirada</span><span style="font-size:.7rem;opacity:.7">propone una tirada</span></button>
     <button class="btn btn-outline" data-ir="historial" style="text-align:left;display:flex;justify-content:space-between;align-items:center"><span>📋 Historial</span><span style="font-size:.7rem;opacity:.7">lecturas guardadas</span></button>
   </div>
 </section>
@@ -230,6 +232,8 @@
   <a class="back-link" data-ir="inicio">← Inicio</a>
   <h2>Tirada Personalizada</h2>
   <p>Define tu propia tirada.</p>
+  <div class="btn-group"><button class="btn btn-outline btn-sm" data-ir="asesor">¿No sabes cómo configurarla? Pide una propuesta</button></div>
+  <div id="pers-asesor-banner" class="priv-notice" style="display:none">Tirada propuesta por el Asesor. Puedes editarla. Pulsa Tirar cuando quieras.</div>
   <div class="form-group">
     <label for="pers-titulo">Título de la tirada</label>
     <input type="text" id="pers-titulo" placeholder="Ej: Tirada del mes">
@@ -299,6 +303,46 @@
   <div class="av-disclaimer" id="av-disclaimer">El tarot no predice el futuro. Muestra patrones. La decisión siempre es tuya.</div>
   <div class="btn-group"><button class="btn btn-gold" data-accion="tirarVisitante">✦ Consultar Arcano del Día</button></div>
   <div id="r-arcano-visitante"></div>
+  <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
+</section>
+
+<section id="panel-asesor" class="panel">
+  <a class="back-link" data-ir="inicio">← Inicio</a>
+  <h2>Asesor de Tirada</h2>
+  <p>Cuéntanos qué deseas conocer. El Asesor propone una estructura de tirada para explorar la energía que el tarot muestra sobre tu consulta. No predice, no tira cartas y no interpreta. Tú la revisas, la ajustas y pulsas Tirar cuando quieras.</p>
+  <div class="form-group">
+    <label for="asesor-q">¿Qué deseas conocer?</label>
+    <textarea id="asesor-q" class="input-desc" maxlength="300" rows="3" placeholder="Ej: Quiero comprender qué está pasando en mi trabajo y qué puedo hacer."></textarea>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-outline btn-sm" data-accion="asesorChip" data-val="Quiero tomar una decisión y necesito comprender qué está en juego.">Tomar una decisión</button>
+    <button class="btn btn-outline btn-sm" data-accion="asesorChip" data-val="Quiero entender qué está pasando en este vínculo.">Entender un vínculo</button>
+    <button class="btn btn-outline btn-sm" data-accion="asesorChip" data-val="Quiero comprender qué me está bloqueando.">Comprender un bloqueo</button>
+    <button class="btn btn-outline btn-sm" data-accion="asesorChip" data-val="Quiero valorar un proyecto o una oportunidad.">Valorar un proyecto</button>
+    <button class="btn btn-outline btn-sm" data-accion="asesorChip" data-val="Quiero explorar un proceso personal y lo que me está enseñando.">Un proceso personal</button>
+  </div>
+  <div class="form-group">
+    <label for="asesor-n">Número de cartas</label>
+    <select id="asesor-n">
+      <option value="" selected>Automático (recomendado)</option>
+      <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+      <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+      <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+      <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+      <option value="13">13</option><option value="14">14</option><option value="15">15</option>
+    </select>
+  </div>
+  <div class="draw-config">
+    <div class="draw-config-title">Configura tu tirada</div>
+    <div class="btn-group">
+      <label class="checkbox-inline"><input type="checkbox" id="asesor-inv"> Con Invertidas</label>
+      <label class="checkbox-inline"><input type="checkbox" id="asesor-comodin"> Incluir Comodín</label>
+    </div>
+    <div class="btn-group"><button class="btn btn-gold" id="asesor-btn-generar" data-accion="generarPropuestaAsesor">Generar propuesta</button></div>
+  </div>
+  <p class="subtle" style="text-align:left">Tu consulta se usa para generar la propuesta y no se guarda salvo que la guardes en la tirada.</p>
+  <div id="asesor-estado" class="subtle" style="text-align:left"></div>
+  <div id="asesor-resultado"></div>
   <a class="back-link" data-ir="inicio" style="display:block;text-align:center;margin-top:16px">← Inicio</a>
 </section>
 
@@ -448,6 +492,11 @@
         <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="pers">Restaurar original</button>
       </div>
       <div class="form-group">
+        <label for="admin-sys-asesor">Instrucciones · Asesor de Tirada</label>
+        <textarea id="admin-sys-asesor" class="input-desc" rows="8"></textarea>
+        <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="asesor">Restaurar original</button>
+      </div>
+      <div class="form-group">
         <label for="admin-sys-av">Instrucciones · El Arcano Visitante</label>
         <textarea id="admin-sys-av" class="input-desc" rows="6"></textarea>
         <button class="btn btn-outline btn-sm" data-accion="adminRestaurarSistema" data-val="av">Restaurar original</button>
@@ -555,6 +604,7 @@
     <script src="js/export-share.js?v=1.14.0"></script>
     <script src="js/render-cards.js?v=1.14.0"></script>
     <script src="js/ai-pipeline.js?v=1.14.0"></script>
+    <script src="js/asesor-tirada.js?v=1.14.0"></script>
     <script src="js/diagnosticoRed.js?v=1.14.0"></script>
     <script src="app.js?v=1.14.0"></script>
 
