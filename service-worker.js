@@ -30,6 +30,7 @@ var ARCHIVOS = [
   "js/export-share.js",
   "js/render-cards.js",
   "js/ai-pipeline.js",
+  "js/asesor-tirada.js",
   "js/clienteHttp.js",
   "js/diagnosticoRed.js",
   "manifest.json",

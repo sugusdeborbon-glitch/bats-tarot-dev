@@ -738,6 +738,137 @@ function tirarPers(){
   },{titulo:titulo,descripcion:valPanel("desc-pers"),guion:"pers",panelId:"pers"});
 }
 
+/* ============ ASESOR DE TIRADA ============ */
+var _asesorPropuesta=null;
+function _asesorEstado(msg){
+  var e=document.getElementById("asesor-estado");
+  if(e) e.textContent=msg||"";
+}
+function asesorChip(v){
+  var el=document.getElementById("asesor-q");
+  if(!el) return;
+  el.value=String(v==null?"":v);
+  try{el.focus()}catch(e){}
+}
+function volverAsesorPregunta(){
+  var el=document.getElementById("asesor-q");
+  if(el){try{el.focus()}catch(e){}}
+}
+function _asesorPintar(p){
+  var cont=document.getElementById("asesor-resultado");
+  if(!cont||!p) return;
+  _clear(cont);
+  var card=document.createElement("div");
+  card.className="draw-config";
+  var h=document.createElement("div");
+  h.className="draw-config-title";
+  h.textContent="Propuesta de tirada";
+  card.appendChild(h);
+  if(p.fue_reformulada){
+    var av=document.createElement("p");
+    av.className="subtle";
+    av.style.textAlign="left";
+    av.textContent="Enfoque ajustado: de predecir a comprender la energía de la situación."+(p.pregunta_sugerida?" Pregunta sugerida: "+p.pregunta_sugerida:"");
+    card.appendChild(av);
+  }
+  var meta=document.createElement("p");
+  meta.className="subtle";
+  meta.style.textAlign="left";
+  meta.textContent=(p.cant===1?"1 carta":p.cant+" cartas")+" · "+(p.origen==="ia"?"Propuesta con IA":"Propuesta guía generada sin IA");
+  card.appendChild(meta);
+  var fgT=document.createElement("div");fgT.className="form-group";
+  var lT=document.createElement("label");lT.htmlFor="asesor-edit-titulo";lT.textContent="Título de la tirada (editable)";fgT.appendChild(lT);
+  var iT=document.createElement("input");iT.type="text";iT.id="asesor-edit-titulo";iT.maxLength=100;iT.value=p.titulo||"";fgT.appendChild(iT);
+  card.appendChild(fgT);
+  var fgP=document.createElement("div");fgP.className="form-group";
+  var lP=document.createElement("label");lP.textContent="Posiciones (editables)";fgP.appendChild(lP);
+  for(var i=0;i<p.posiciones.length;i++){
+    var row=document.createElement("div");row.className="pos-field";
+    var num=document.createElement("span");num.className="pos-num";num.textContent=(i+1<10?"0":"")+(i+1);row.appendChild(num);
+    var inp=document.createElement("input");inp.type="text";inp.id="asesor-edit-pos-"+i;inp.maxLength=120;inp.value=p.posiciones[i]||"";row.appendChild(inp);
+    fgP.appendChild(row);
+  }
+  card.appendChild(fgP);
+  if(p.nota){
+    var nt=document.createElement("p");nt.className="subtle";nt.style.textAlign="left";nt.textContent=p.nota;card.appendChild(nt);
+  }
+  var bg=document.createElement("div");bg.className="btn-group";
+  var bA=document.createElement("button");bA.className="btn btn-gold";bA.textContent="Configurar tirada";bA.setAttribute("data-accion","aplicarPropuestaAsesor");bg.appendChild(bA);
+  var bO=document.createElement("button");bO.className="btn btn-outline";bO.textContent="Probar otra";bO.setAttribute("data-accion","generarPropuestaAsesor");bg.appendChild(bO);
+  var bV=document.createElement("button");bV.className="btn btn-outline";bV.textContent="Volver a pregunta";bV.setAttribute("data-accion","volverAsesorPregunta");bg.appendChild(bV);
+  card.appendChild(bg);
+  cont.appendChild(card);
+}
+function generarPropuestaAsesor(){
+  var qEl=document.getElementById("asesor-q");
+  var texto=qEl?qEl.value.trim():"";
+  if(!texto){toast("Escribe qué deseas conocer",true);return}
+  var nEl=document.getElementById("asesor-n");
+  var n=nEl?parseInt(nEl.value,10):0;
+  if(!(n>=1&&n<=15)) n=0;
+  var mod=window.BATS&&window.BATS.asesor;
+  if(!mod){toast("El Asesor no está disponible",true);return}
+  var btn=document.getElementById("asesor-btn-generar");
+  var mostrar=function(p,aviso){
+    _asesorPropuesta=p;
+    _asesorPintar(p);
+    _asesorEstado(aviso||"");
+  };
+  var usarLocal=function(aviso,error){
+    mostrar(mod.generarPropuesta(texto,n),aviso);
+    if(error) toast(error,true);
+  };
+  var modo=(typeof getAIMode==="function")?getAIMode():"off";
+  if(modo==="off"||typeof generarPropuestaAsesorIA!=="function"){
+    usarLocal("Propuesta guía generada sin IA.");
+    return;
+  }
+  if(btn) btn.disabled=true;
+  _asesorEstado("Diseñando una tirada…");
+  generarPropuestaAsesorIA(texto,n).then(function(data){
+    if(btn) btn.disabled=false;
+    var p=mod.validarPropuesta(data,texto,n);
+    if(!p){usarLocal("Propuesta guía generada sin IA.","La IA no devolvió una propuesta válida. Usamos una propuesta guía.");return}
+    mostrar(p,"");
+  },function(){
+    if(btn) btn.disabled=false;
+    usarLocal("Propuesta guía generada sin IA.","No se pudo usar la IA. Propuesta guía generada sin IA.");
+  });
+}
+function aplicarPropuestaAsesor(){
+  if(!_asesorPropuesta){toast("Genera una propuesta primero",true);return}
+  var tEl=document.getElementById("asesor-edit-titulo");
+  var titulo=(tEl&&tEl.value.trim())||_asesorPropuesta.titulo||"Tirada del Asesor";
+  var pos=[];
+  for(var i=0;i<_asesorPropuesta.posiciones.length;i++){
+    var eP=document.getElementById("asesor-edit-pos-"+i);
+    pos.push(eP&&eP.value.trim()?eP.value.trim():_asesorPropuesta.posiciones[i]);
+  }
+  var cant=pos.length;
+  if(!cant){toast("La propuesta no tiene posiciones",true);return}
+  var inv=document.getElementById("asesor-inv")&&document.getElementById("asesor-inv").checked;
+  var comodin=document.getElementById("asesor-comodin")&&document.getElementById("asesor-comodin").checked;
+  document.getElementById("pers-titulo").value=titulo.slice(0,100);
+  document.getElementById("pers-cant").value=String(cant);
+  var radio=document.getElementById("s-completo");
+  if(radio) radio.checked=true;
+  actPos();
+  for(var j=0;j<cant;j++){
+    var f=document.getElementById("pers-pos-"+(j+1));
+    if(f) f.value=pos[j];
+  }
+  var cInv=document.getElementById("pers-inv");if(cInv) cInv.checked=!!inv;
+  var cCom=document.getElementById("pers-comodin");if(cCom){cCom.checked=!!comodin;cCom.disabled=false;}
+  var dEl=document.getElementById("desc-pers");
+  if(dEl) dEl.value=String(_asesorPropuesta.descripcion||"").slice(0,200);
+  var banner=document.getElementById("pers-asesor-banner");
+  if(banner) banner.style.display="block";
+  irA("personalizada");
+  toast("Propuesta aplicada. Revísala y pulsa Tirar cuando quieras");
+  var bTirar=document.querySelector('#panel-personalizada [data-accion="tirarPers"]');
+  if(bTirar&&bTirar.scrollIntoView){try{bTirar.scrollIntoView({block:"center"})}catch(e){}}
+}
+
 function tirarAprendizaje(){hacerAprendizaje(document.getElementById("aprendizaje-inv").checked)}
 function hacerAprendizaje(inv){
   var sub=document.querySelector('input[name="aprendizaje-subset"]:checked');
@@ -1072,6 +1203,10 @@ var ACCIONES_EVENTO={
   tirarAprendizaje:function(){tirarAprendizaje()},
   tirarOportunidad:function(){tirarOportunidad()},
   tirarPers:function(){tirarPers()},
+  generarPropuestaAsesor:function(){generarPropuestaAsesor()},
+  aplicarPropuestaAsesor:function(){aplicarPropuestaAsesor()},
+  asesorChip:function(v){asesorChip(v)},
+  volverAsesorPregunta:function(){volverAsesorPregunta()},
   tirarVisitante:function(){tirarVisitante()},
   guardarTiradaPers:function(){guardarTiradaPers()},
   exportarHist:function(){exportarHist()},

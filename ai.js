@@ -361,6 +361,10 @@ function generarTextosIA(cartas,ctx){
     return cartas;
   });
 }
+function generarPropuestaAsesorIA(texto,n){
+  var user="Qu\u00e9 deseo conocer: "+String(texto==null?"":texto)+"\nN\u00famero de cartas: "+((n>=1&&n<=15)?String(n):"autom\u00e1tico");
+  return llamarIA({user:user},"asesor").then(extraerJSON);
+}
 function generarIAVisitante(carta){
   var d=batsDe(carta);
   var user="El Arcano Visitante del d\u00eda es: "+carta.nombre+" (Arcano Mayor).";

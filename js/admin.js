@@ -10,6 +10,7 @@ var ADMIN_SISTEMAS_CFGKEY={
   aprendizaje:"systemAprendizaje",
   oportunidad:"systemOportunidad",
   pers:"systemPers",
+  asesor:"systemAsesor",
   av:"systemAV",
   larga:"systemLarga"
 };
